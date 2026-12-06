@@ -428,22 +428,54 @@ body {
 .exam-review-q.q-correct { border-left: 4px solid var(--correct); }
 .exam-review-q.q-wrong { border-left: 4px solid var(--wrong); }
 .exam-review-answer { font-size: 13px; margin-top: 8px; padding: 8px; background: var(--bg3); border-radius: 6px; color: var(--text2); line-height: 1.5; }
+.exam-set-selector { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin:16px 0; }
+.exam-set-btn {
+  width:44px; height:44px; border-radius:10px; border:2px solid var(--border);
+  background:var(--bg2); color:var(--text); font:600 16px var(--font); cursor:pointer; transition:all .15s;
+}
+.exam-set-btn:hover { border-color:var(--accent); background:var(--accent-bg); }
+.exam-set-btn.active { border-color:var(--accent); background:var(--accent); color:#fff; }
+.exam-review-opts { margin-top:8px; }
+.exam-review-opt {
+  display:flex; align-items:flex-start; gap:8px; padding:6px 10px; border-radius:6px; margin-bottom:4px; font-size:13px;
+}
+.exam-review-opt.opt-correct { background:var(--correct-bg); color:var(--correct); font-weight:600; }
+.exam-review-opt.opt-wrong { background:var(--wrong-bg); color:var(--wrong); }
+.exam-review-opt.opt-neutral { background:var(--bg3); color:var(--text2); }
+.exam-review-opt .opt-icon { flex-shrink:0; width:18px; text-align:center; }
+.exam-chapter-summary {
+  margin:24px 0; padding:16px; background:var(--bg2); border:1px solid var(--border); border-radius:var(--radius);
+}
+.exam-chapter-summary h4 { font-size:15px; margin-bottom:12px; color:var(--accent); }
+.exam-ch-row { display:flex; align-items:center; gap:10px; margin-bottom:8px; font-size:13px; }
+.exam-ch-bar-bg { flex:1; height:8px; background:var(--bg3); border-radius:4px; overflow:hidden; }
+.exam-ch-bar { height:100%; border-radius:4px; transition:width .5s; }
+.exam-ch-bar.good { background:var(--correct); }
+.exam-ch-bar.mid { background:var(--accent); }
+.exam-ch-bar.bad { background:var(--wrong); }
+.filter-btns { display:flex; gap:6px; margin:12px 0; flex-wrap:wrap; }
+.filter-btn {
+  padding:4px 12px; border-radius:6px; border:1px solid var(--border);
+  background:var(--bg2); color:var(--text2); font:500 12px var(--font); cursor:pointer;
+}
+.filter-btn.active { background:var(--wrong); color:#fff; border-color:var(--wrong); }
 </style>
 <div id="exam" class="tab-content">
   <div class="exam-setup" id="exam-setup">
     <h2>Đề Thi Thử — Cost Management</h2>
-    <p style="color:var(--text2);margin-bottom:16px">25 câu trắc nghiệm, bao phủ cả 6 chương, 45 phút</p>
+    <p style="color:var(--text2);margin-bottom:8px">25 câu trắc nghiệm × 10 bộ đề, bao phủ cả 6 chương, 45 phút</p>
     <div class="exam-info">
-      <div class="exam-info-item"><div class="exam-info-val">25</div><div class="exam-info-label">Câu hỏi</div></div>
+      <div class="exam-info-item"><div class="exam-info-val">10</div><div class="exam-info-label">Bộ Đề</div></div>
+      <div class="exam-info-item"><div class="exam-info-val">25</div><div class="exam-info-label">Câu/Đề</div></div>
       <div class="exam-info-item"><div class="exam-info-val">45</div><div class="exam-info-label">Phút</div></div>
-      <div class="exam-info-item"><div class="exam-info-val">6</div><div class="exam-info-label">Chương</div></div>
     </div>
-    <br>
+    <p style="color:var(--text2);margin:12px 0 4px;font-size:14px;font-weight:500">Chọn bộ đề:</p>
+    <div class="exam-set-selector" id="exam-set-selector"></div>
     <button class="quiz-start" onclick="startExam()">Bắt Đầu Thi</button>
   </div>
   <div id="exam-active" style="display:none">
     <div class="exam-timer" id="exam-timer">
-      <span>Đề Thi Thử</span>
+      <span id="exam-set-label">Đề Thi Thử</span>
       <span class="exam-timer-clock" id="exam-clock">45:00</span>
       <button class="fc-btn accent" onclick="submitExam()">Nộp Bài</button>
     </div>
@@ -457,7 +489,12 @@ body {
       <div id="exam-verdict" style="font-size:18px;margin-bottom:16px"></div>
       <button class="fc-btn" onclick="resetExam()">Thi Lại</button>
     </div>
-    <h3 style="margin:16px 0 12px;font-size:16px">Đáp Án Chi Tiết</h3>
+    <div class="exam-chapter-summary" id="exam-ch-summary"></div>
+    <h3 style="margin:16px 0 8px;font-size:16px">Đáp Án Chi Tiết</h3>
+    <div class="filter-btns" id="exam-filter-btns">
+      <button class="filter-btn" onclick="filterExamReview('all')" id="filter-all">Tất cả</button>
+      <button class="filter-btn active" onclick="filterExamReview('wrong')" id="filter-wrong">❌ Chỉ câu sai</button>
+    </div>
     <div id="exam-review"></div>
   </div>
 </div>
@@ -653,40 +690,311 @@ function resetQuiz() {
   document.getElementById('quiz-result').style.display = 'none';
 }
 
-// ===== EXAM =====
-const examBank = [
-  {ch:'C3',q:'Conversion cost bao gồm:',opts:['DM + DL','DL + FOH','DM + FOH','DM + DL + FOH'],ans:1,exp:'Conversion Cost = DL + FOH — chi phí "chuyển đổi" nguyên liệu thành thành phẩm.'},
-  {ch:'C3',q:'Step cost có đặc điểm:',opts:['Thay đổi liên tục theo sản lượng','Cố định trong 1 khoảng, nhảy bậc sang khoảng mới','Luôn cố định','Luôn biến đổi'],ans:1,exp:'Step cost giữ nguyên trong relevant range, rồi nhảy lên mức mới.'},
-  {ch:'C3',q:'Materials Inventory → WIP → Finished Goods → COGS mô tả:',opts:['Cost assignment','Cost behavior','Cost flow in manufacturing','Cost estimation'],ans:2,exp:'Đây là dòng chảy chi phí sản xuất qua 3 tài khoản tồn kho.'},
-  {ch:'C3',q:'Executional cost driver ví dụ:',opts:['Quy mô nhà máy','Số lượng sản phẩm','Chất lượng quy trình sản xuất','Giờ máy chạy'],ans:2,exp:'Executional driver liên quan đến hiệu quả thực thi: TQM, layout, năng lực nhân viên.'},
-  {ch:'C4',q:'Nếu Applied FOH = 500,000 và Actual FOH = 480,000 thì:',opts:['Underapplied 20,000','Overapplied 20,000','Không chênh lệch','Thiếu dữ kiện'],ans:1,exp:'Applied > Actual → Overapplied 20,000 → giảm COGS 20,000.'},
-  {ch:'C4',q:'Standard costing sử dụng:',opts:['Tất cả chi phí thực tế','DM+DL thực, FOH ước tính','Tất cả chi phí ước tính/dự toán','Chỉ FOH thực tế'],ans:2,exp:'Standard costing: tất cả (DM, DL, FOH) đều dùng chi phí tiêu chuẩn.'},
-  {ch:'C4',q:'Rework cost trong job costing được xử lý:',opts:['Luôn là product cost','Normal → product cost, Abnormal → period expense','Luôn là period expense','Không ghi nhận'],ans:1,exp:'Giống spoilage: normal rework → tính vào job, abnormal → expense.'},
-  {ch:'C4',q:'Process costing phù hợp với:',opts:['Xây dựng nhà','Sản xuất nước ngọt hàng loạt','In ấn theo đơn hàng','Sửa chữa ô tô'],ans:1,exp:'Process costing cho sản phẩm đồng nhất, sản xuất liên tục.'},
-  {ch:'C7',q:'Reciprocal method sử dụng công cụ gì?',opts:['Phân bổ tuần tự','Hệ phương trình đại số','Bảng tính đơn giản','ABC'],ans:1,exp:'Reciprocal dùng hệ phương trình để phản ánh dịch vụ qua lại hai chiều.'},
-  {ch:'C7',q:'Sales Value at Split-off method phân bổ joint cost theo:',opts:['Số lượng sản phẩm','Doanh thu tại điểm tách','Chi phí xử lý thêm','NRV'],ans:1,exp:'Dùng doanh thu (Sales Value) tại thời điểm tách (split-off point).'},
-  {ch:'C7',q:'Dual allocation tách thành:',opts:['DM và DL','Variable và Fixed','Direct và Indirect','Short-run và Long-run'],ans:1,exp:'Dual allocation: VC theo actual usage, FC theo budgeted/capacity.'},
-  {ch:'C7',q:'By-product có giá trị thấp, cách xử lý phổ biến:',opts:['Phân bổ joint cost bình thường','Trừ vào chi phí sản phẩm chính','Bỏ qua hoàn toàn','Tính như main product'],ans:1,exp:'By-product thường trừ NRV vào joint cost hoặc ghi nhận other income.'},
-  {ch:'C8',q:'High-Low: Cost cao nhất 50,000 (Activity 8,000), Cost thấp nhất 30,000 (Activity 4,000). VC/unit = ?',opts:['5.0','6.25','2.5','10.0'],ans:0,exp:'b = (50,000−30,000)÷(8,000−4,000) = 20,000÷4,000 = 5.0/unit.'},
-  {ch:'C8',q:'Multiple regression khác simple regression ở:',opts:['Dùng nhiều biến phụ thuộc','Dùng nhiều biến độc lập','Chỉ dùng cho phi tuyến','Không cần R²'],ans:1,exp:'Multiple regression: nhiều biến X (independent), 1 biến Y.'},
-  {ch:'C8',q:'Nonconstant variance (heteroscedasticity) nghĩa là:',opts:['Phần dư có mô hình thay đổi theo X','R² quá thấp','Có autocorrelation','Biến X không đủ'],ans:0,exp:'Phần dư phân tán không đều → vi phạm giả định phương sai đồng nhất.'},
-  {ch:'C8',q:'Dummy variable dùng khi:',opts:['Dữ liệu thiếu','Có biến định tính (mùa, loại)','R² thấp','Có outlier'],ans:1,exp:'Dummy variable mã hóa biến định tính (0/1) vào regression, ví dụ mùa cao điểm.'},
-  {ch:'C11',q:'Make/Buy: so sánh yếu tố nào?',opts:['Total cost vs Revenue','Avoidable cost + Opportunity cost vs Purchase price','FC vs VC','Revenue vs VC'],ans:1,exp:'Make: avoidable cost (VC + avoidable FC) + opportunity cost. Buy: purchase price.'},
-  {ch:'C11',q:'Allocated FC thường là:',opts:['Relevant','Irrelevant','Opportunity cost','Sunk cost'],ans:1,exp:'Allocated FC thường không thay đổi dù chọn PA nào → irrelevant.'},
-  {ch:'C11',q:'Predatory pricing là:',opts:['Định giá cao để tối đa lợi nhuận','Định giá thấp hơn chi phí để loại đối thủ','Định giá bằng chi phí','Định giá theo giá thị trường'],ans:1,exp:'Predatory pricing: bán dưới giá thành để loại bỏ đối thủ → vi phạm luật cạnh tranh.'},
-  {ch:'C11',q:'Opportunity cost là:',opts:['Chi phí đã chi','Lợi ích mất đi khi chọn phương án này thay vì phương án tốt nhất khác','Chi phí tương lai','Chi phí phân bổ'],ans:1,exp:'Opportunity cost = giá trị của phương án tốt nhất bị bỏ qua.'},
-  {ch:'C18',q:'Cost center manager chịu trách nhiệm về:',opts:['Chỉ chi phí','Chỉ doanh thu','Lợi nhuận','ROI'],ans:0,exp:'Cost center: manager chỉ kiểm soát chi phí.'},
-  {ch:'C18',q:'Khi SX = Bán, Variable và Full Costing cho lợi nhuận:',opts:['Variable > Full','Full > Variable','Bằng nhau','Không xác định'],ans:2,exp:'SX = Bán: tồn kho không đổi → không có Fixed FOH ẩn → profit bằng nhau.'},
-  {ch:'C18',q:'CPC (Contribution by Product of Company) = ?',opts:['CM − All FC','Controllable Margin − Non-controllable FC','Sales − VC','CM − Controllable FC'],ans:1,exp:'CPC = Controllable Margin − Non-controllable FC of segment.'},
-  {ch:'C18',q:'BSC perspective "Internal Processes" đo lường:',opts:['Revenue growth, ROI','Defect rate, cycle time','Customer satisfaction, retention','Employee training hours'],ans:1,exp:'Internal Processes: hiệu quả quy trình nội bộ — tỷ lệ lỗi, thời gian chu kỳ.'},
-  {ch:'C18',q:'Nhược điểm lớn nhất của Full Costing:',opts:['Phức tạp hơn Variable','Khuyến khích sản xuất thừa để tăng lợi nhuận giả','Không được GAAP chấp nhận','Không tính FC'],ans:1,exp:'Full costing: manager có thể sản xuất thừa → Fixed FOH ẩn trong tồn kho → lợi nhuận cao giả tạo.'},
+// ===== EXAM — 10 BỘ ĐỀ × 25 CÂU =====
+const examSets = [
+  // ===== ĐỀ 1 =====
+  [
+    {ch:'C3',q:'Conversion cost bao gồm:',opts:['DM + DL','DL + FOH','DM + FOH','DM + DL + FOH'],ans:1,exp:'Conversion Cost = DL + FOH — chi phí "chuyển đổi" nguyên liệu thành thành phẩm. DM không nằm trong conversion cost vì nguyên liệu chưa được "chuyển đổi".'},
+    {ch:'C3',q:'Step cost có đặc điểm:',opts:['Thay đổi liên tục theo sản lượng','Cố định trong 1 khoảng, nhảy bậc sang khoảng mới','Luôn cố định','Luôn biến đổi'],ans:1,exp:'Step cost giữ nguyên trong relevant range, rồi nhảy lên mức mới (ví dụ: thuê thêm 1 giám sát khi vượt 500 đơn vị).'},
+    {ch:'C3',q:'Materials Inventory → WIP → Finished Goods → COGS mô tả:',opts:['Cost assignment','Cost behavior','Cost flow in manufacturing','Cost estimation'],ans:2,exp:'Đây là dòng chảy chi phí sản xuất qua 3 tài khoản tồn kho: nguyên liệu → đang sản xuất → thành phẩm → giá vốn.'},
+    {ch:'C3',q:'Executional cost driver ví dụ:',opts:['Quy mô nhà máy','Số lượng sản phẩm','Chất lượng quy trình sản xuất','Giờ máy chạy'],ans:2,exp:'Executional driver liên quan đến hiệu quả thực thi: TQM, layout, năng lực nhân viên. Quy mô nhà máy là structural driver.'},
+    {ch:'C4',q:'Nếu Applied FOH = 500,000 và Actual FOH = 480,000 thì:',opts:['Underapplied 20,000','Overapplied 20,000','Không chênh lệch','Thiếu dữ kiện'],ans:1,exp:'Applied (500K) > Actual (480K) → đã phân bổ THỪA 20,000 → Overapplied → giảm COGS.'},
+    {ch:'C4',q:'Standard costing sử dụng:',opts:['Tất cả chi phí thực tế','DM+DL thực, FOH ước tính','Tất cả chi phí ước tính/dự toán','Chỉ FOH thực tế'],ans:2,exp:'Standard costing: tất cả (DM, DL, FOH) đều dùng chi phí tiêu chuẩn/dự toán. Normal costing mới dùng DM+DL thực + FOH ước tính.'},
+    {ch:'C4',q:'Rework cost trong job costing được xử lý:',opts:['Luôn là product cost','Normal → product cost, Abnormal → period expense','Luôn là period expense','Không ghi nhận'],ans:1,exp:'Giống spoilage: normal rework → tính vào job (product cost), abnormal rework → ghi nhận expense trong kỳ.'},
+    {ch:'C4',q:'Process costing phù hợp với:',opts:['Xây dựng nhà','Sản xuất nước ngọt hàng loạt','In ấn theo đơn hàng','Sửa chữa ô tô'],ans:1,exp:'Process costing dùng cho sản phẩm đồng nhất, sản xuất liên tục (nước ngọt, xi măng). Xây nhà, in ấn theo đơn → job costing.'},
+    {ch:'C7',q:'Reciprocal method sử dụng công cụ gì?',opts:['Phân bổ tuần tự','Hệ phương trình đại số','Bảng tính đơn giản','ABC'],ans:1,exp:'Reciprocal dùng hệ phương trình để phản ánh dịch vụ qua lại hai chiều giữa các bộ phận hỗ trợ. Đây là phương pháp chính xác nhất.'},
+    {ch:'C7',q:'Sales Value at Split-off method phân bổ joint cost theo:',opts:['Số lượng sản phẩm','Doanh thu tại điểm tách','Chi phí xử lý thêm','NRV'],ans:1,exp:'Dùng doanh thu (Sales Value) tại thời điểm tách (split-off point). Physical Measure dùng số lượng. NRV là phương pháp riêng.'},
+    {ch:'C7',q:'Dual allocation tách thành:',opts:['DM và DL','Variable và Fixed','Direct và Indirect','Short-run và Long-run'],ans:1,exp:'Dual allocation: chi phí biến đổi (VC) phân bổ theo actual usage, chi phí cố định (FC) theo budgeted/capacity.'},
+    {ch:'C7',q:'By-product có giá trị thấp, cách xử lý phổ biến:',opts:['Phân bổ joint cost bình thường','Trừ NRV vào chi phí sản phẩm chính','Bỏ qua hoàn toàn','Tính như main product'],ans:1,exp:'By-product: giá trị nhỏ → trừ NRV vào joint cost của sản phẩm chính hoặc ghi nhận other income.'},
+    {ch:'C8',q:'High-Low: Cost cao nhất 50,000 (Activity 8,000), Cost thấp nhất 30,000 (Activity 4,000). VC/unit = ?',opts:['5.0','6.25','2.5','10.0'],ans:0,exp:'b = (50,000−30,000)÷(8,000−4,000) = 20,000÷4,000 = 5.0/unit. Chọn theo Activity cao/thấp nhất, không phải Cost.'},
+    {ch:'C8',q:'Multiple regression khác simple regression ở:',opts:['Dùng nhiều biến phụ thuộc','Dùng nhiều biến độc lập','Chỉ dùng cho phi tuyến','Không cần R²'],ans:1,exp:'Multiple regression: nhiều biến X (independent variables), nhưng vẫn chỉ 1 biến Y (dependent). Vẫn cần R².'},
+    {ch:'C8',q:'Nonconstant variance (heteroscedasticity) nghĩa là:',opts:['Phần dư phân tán không đều theo X','R² quá thấp','Có autocorrelation','Biến X không đủ'],ans:0,exp:'Phần dư (residuals) phân tán không đều → vi phạm giả định phương sai đồng nhất. Autocorrelation là vấn đề khác (dùng Durbin-Watson).'},
+    {ch:'C8',q:'Dummy variable dùng khi:',opts:['Dữ liệu thiếu','Có biến định tính (mùa, loại)','R² thấp','Có outlier'],ans:1,exp:'Dummy variable mã hóa biến định tính (0/1) vào regression, ví dụ: mùa cao điểm = 1, mùa thấp = 0.'},
+    {ch:'C11',q:'Make/Buy: so sánh yếu tố nào?',opts:['Total cost vs Revenue','Avoidable cost + Opportunity cost vs Purchase price','FC vs VC','Revenue vs VC'],ans:1,exp:'Make: avoidable cost (VC + avoidable FC) + opportunity cost nếu có. Buy: purchase price. Allocated FC thường irrelevant.'},
+    {ch:'C11',q:'Allocated FC thường là:',opts:['Relevant','Irrelevant','Opportunity cost','Sunk cost'],ans:1,exp:'Allocated FC thường không thay đổi dù chọn phương án nào → irrelevant. Chỉ avoidable FC mới relevant.'},
+    {ch:'C11',q:'Predatory pricing là:',opts:['Định giá cao để tối đa lợi nhuận','Định giá thấp hơn chi phí để loại đối thủ','Định giá bằng chi phí','Định giá theo giá thị trường'],ans:1,exp:'Predatory pricing: bán dưới giá thành để loại bỏ đối thủ → vi phạm luật cạnh tranh. Premium pricing mới là định giá cao.'},
+    {ch:'C11',q:'Opportunity cost là:',opts:['Chi phí đã chi','Lợi ích mất đi khi chọn PA này thay vì PA tốt nhất khác','Chi phí tương lai','Chi phí phân bổ'],ans:1,exp:'Opportunity cost = giá trị của phương án tốt nhất bị bỏ qua. Không phải sunk cost (đã chi) hay chi phí phân bổ.'},
+    {ch:'C18',q:'Cost center manager chịu trách nhiệm về:',opts:['Chỉ chi phí','Chỉ doanh thu','Lợi nhuận','ROI'],ans:0,exp:'Cost center: manager chỉ kiểm soát chi phí. Revenue center → doanh thu. Profit center → lợi nhuận. Investment center → ROI.'},
+    {ch:'C18',q:'Khi SX = Bán, Variable và Full Costing cho lợi nhuận:',opts:['Variable > Full','Full > Variable','Bằng nhau','Không xác định'],ans:2,exp:'SX = Bán: tồn kho không đổi → không có Fixed FOH ẩn trong tồn kho → profit bằng nhau giữa 2 phương pháp.'},
+    {ch:'C18',q:'CPC (Contribution by Product of Company) = ?',opts:['CM − All FC','Controllable Margin − Non-controllable FC','Sales − VC','CM − Controllable FC'],ans:1,exp:'CPC = Controllable Margin − Non-controllable FC of segment. Đây là cấp 3 trong Contribution Income Statement.'},
+    {ch:'C18',q:'BSC perspective "Internal Processes" đo lường:',opts:['Revenue growth, ROI','Defect rate, cycle time','Customer satisfaction, retention','Employee training hours'],ans:1,exp:'Internal Processes: hiệu quả quy trình — tỷ lệ lỗi (defect rate), thời gian chu kỳ (cycle time). Training hours → Learning & Innovation.'},
+    {ch:'C18',q:'Nhược điểm lớn nhất của Full Costing:',opts:['Phức tạp hơn Variable','Khuyến khích sản xuất thừa để tăng lợi nhuận giả','Không được GAAP chấp nhận','Không tính FC'],ans:1,exp:'Full costing: manager sản xuất thừa → Fixed FOH ẩn trong tồn kho → lợi nhuận cao giả tạo. Full costing ĐƯỢC GAAP chấp nhận.'},
+  ],
+  // ===== ĐỀ 2 =====
+  [
+    {ch:'C3',q:'Prime cost bao gồm:',opts:['DM + DL','DL + FOH','DM + FOH','DM + DL + FOH'],ans:0,exp:'Prime Cost = DM + DL — chi phí "chính" trực tiếp tạo ra sản phẩm. FOH không nằm trong prime cost.'},
+    {ch:'C3',q:'Period cost bao gồm:',opts:['DM, DL, FOH','Selling & Admin expenses','Chỉ FOH','DM và DL'],ans:1,exp:'Period cost = SGA (Selling, General & Administrative) → ghi nhận ngay trong kỳ, không đi qua tồn kho.'},
+    {ch:'C3',q:'Relevant range là:',opts:['Phạm vi mà cost behavior giữ nguyên','Khoảng giá bán sản phẩm','Vùng lợi nhuận','Phạm vi sản xuất tối đa'],ans:0,exp:'Relevant range: phạm vi hoạt động mà quan hệ chi phí (FC, VC) giữ nguyên mô hình đã giả định.'},
+    {ch:'C3',q:'Unit cost trap là gì?',opts:['Dùng unit FC ra quyết định → sai','Dùng unit VC ra quyết định','Chi phí đơn vị quá cao','Chi phí đơn vị âm'],ans:0,exp:'Unit cost trap: dùng FC/đơn vị → sai lầm vì FC tổng không đổi. Phải dùng FC tổng khi ra quyết định.'},
+    {ch:'C4',q:'POHR (Predetermined Overhead Rate) dùng số liệu:',opts:['Thực tế cả tử & mẫu','Ước tính cả tử & mẫu','Thực tế tử, ước tính mẫu','Ước tính tử, thực tế mẫu'],ans:1,exp:'POHR = Estimated FOH ÷ Estimated Activity Base. Cả tử (FOH) và mẫu (Activity) đều dùng số ước tính đầu kỳ.'},
+    {ch:'C4',q:'Normal costing sử dụng:',opts:['Tất cả thực tế','DM+DL thực, FOH ước tính (POHR)','Tất cả ước tính','DM+DL ước tính, FOH thực'],ans:1,exp:'Normal costing: DM và DL dùng actual, FOH dùng applied (qua POHR). Đây là phương pháp phổ biến nhất.'},
+    {ch:'C4',q:'Underapplied overhead nghĩa là:',opts:['Applied > Actual','Applied < Actual','Applied = Actual','Không có FOH'],ans:1,exp:'Underapplied: FOH phân bổ (applied) ÍT HƠN FOH thực tế (actual) → thiếu → tăng COGS cuối kỳ.'},
+    {ch:'C4',q:'Abnormal spoilage trong job costing:',opts:['Tính vào product cost','Tính vào period expense','Không ghi nhận','Tính vào WIP'],ans:1,exp:'Abnormal spoilage: hỏng bất thường → period expense (loss). Chỉ normal spoilage mới tính vào product cost.'},
+    {ch:'C7',q:'Direct method bỏ qua điều gì?',opts:['Chi phí sản xuất','Dịch vụ chéo giữa các bộ phận hỗ trợ','Chi phí nguyên liệu','FOH'],ans:1,exp:'Direct method: phân bổ thẳng từ service dept → production dept. Bỏ qua hoàn toàn dịch vụ qua lại giữa các bộ phận hỗ trợ.'},
+    {ch:'C7',q:'Step-Down method có đặc điểm:',opts:['Phân bổ hai chiều','Phân bổ tuần tự, không quay lại','Dùng hệ phương trình','Chính xác nhất'],ans:1,exp:'Step-Down: phân bổ tuần tự từ bộ phận phục vụ nhiều nhất. Đã phân bổ xong bộ phận nào thì KHÔNG quay lại.'},
+    {ch:'C7',q:'Physical Measure method phân bổ joint cost theo:',opts:['Doanh thu','Số lượng/trọng lượng sản phẩm','NRV','Chi phí xử lý thêm'],ans:1,exp:'Physical Measure: dùng đơn vị vật lý (kg, lít, số lượng) để phân bổ. Đơn giản nhưng không phản ánh giá trị kinh tế.'},
+    {ch:'C7',q:'NRV (Net Realizable Value) = ?',opts:['Sales Value − Cost before split-off','Sales Value − Cost after split-off','Sales Value at split-off','Total Revenue − Total Cost'],ans:1,exp:'NRV = Giá bán cuối cùng − Chi phí xử lý SAU điểm tách (separable costs). Dùng khi sản phẩm không có giá bán tại split-off.'},
+    {ch:'C8',q:'High-Low method chọn điểm dữ liệu theo:',opts:['Cost cao nhất và thấp nhất','Activity cao nhất và thấp nhất','Ngẫu nhiên','Trung bình'],ans:1,exp:'Chọn theo Activity (X) cao nhất và thấp nhất, KHÔNG phải Cost (Y). Đây là bẫy thường gặp trong đề thi.'},
+    {ch:'C8',q:'R² = 0.85 nghĩa là:',opts:['Mô hình giải thích 85% biến thiên','Có 85% dữ liệu chính xác','Hệ số tương quan là 0.85','Sai số là 15%'],ans:0,exp:'R² = coefficient of determination = 85% biến thiên của Y được giải thích bởi X. Càng gần 1 càng tốt.'},
+    {ch:'C8',q:'Durbin-Watson gần 2 nghĩa là:',opts:['Có autocorrelation mạnh','Không có autocorrelation','R² thấp','Mô hình sai'],ans:1,exp:'DW gần 2 → không có tự tương quan (autocorrelation). DW gần 0 hoặc 4 → có autocorrelation (vi phạm giả định).'},
+    {ch:'C8',q:'Learning curve 80%: sản lượng gấp đôi thì thời gian TB:',opts:['Giảm 80%','Giữ nguyên','Còn 80% thời gian TB trước','Tăng 20%'],ans:2,exp:'80% learning rate: mỗi lần sản lượng tích lũy ×2 → thời gian trung bình × 0.8 (còn 80%). Ví dụ: 10h → 8h → 6.4h.'},
+    {ch:'C11',q:'Special Order nên nhận khi:',opts:['Giá bán > Total cost','Giá bán ≥ VC/unit (còn dư công suất)','Giá bán > FC/unit','Luôn nhận'],ans:1,exp:'Special Order: nhận nếu giá ≥ VC/unit VÀ còn dư công suất. FC đã có sẵn → irrelevant (nếu không phát sinh thêm).'},
+    {ch:'C11',q:'Sunk cost là:',opts:['Chi phí tương lai','Chi phí đã phát sinh, không thể thu hồi','Chi phí cơ hội','Chi phí biến đổi'],ans:1,exp:'Sunk cost: đã xảy ra rồi, không thay đổi dù chọn phương án nào → LUÔN irrelevant. Ví dụ: depreciation, chi phí R&D đã chi.'},
+    {ch:'C11',q:'Keep/Drop: giữ segment nếu:',opts:['Revenue > 0','CM > Avoidable FC','CM > Total FC','Revenue > VC'],ans:1,exp:'Giữ segment nếu CM (Contribution Margin) > Avoidable FC. Nếu CM < Avoidable FC → drop sẽ tăng lợi nhuận công ty.'},
+    {ch:'C11',q:'Limited Resources: ưu tiên sản phẩm theo:',opts:['CM/unit cao nhất','CM per unit of constraint cao nhất','Revenue cao nhất','VC thấp nhất'],ans:1,exp:'Khi nguồn lực giới hạn → tối đa CM trên MỖI ĐƠN VỊ CONSTRAINT (giờ máy, giờ lao động...), KHÔNG phải CM/unit.'},
+    {ch:'C18',q:'Investment center manager chịu trách nhiệm về:',opts:['Chỉ chi phí','Chỉ doanh thu','Lợi nhuận','ROI (lợi nhuận trên vốn đầu tư)'],ans:3,exp:'Investment center: cao nhất — manager kiểm soát cả chi phí, doanh thu VÀ quyết định đầu tư → đánh giá bằng ROI/RI.'},
+    {ch:'C18',q:'Khi SX > Bán, Full Costing cho lợi nhuận:',opts:['Thấp hơn Variable','Cao hơn Variable','Bằng Variable','Không xác định'],ans:1,exp:'SX > Bán → tồn kho tăng → Fixed FOH "ẩn" trong tồn kho thay vì expense → Full profit > Variable profit.'},
+    {ch:'C18',q:'Controllable Margin = ?',opts:['Sales − VC','CM − Controllable FC','CM − All FC','Sales − All costs'],ans:1,exp:'Controllable Margin = CM − Controllable FC. Đây là thước đo hiệu quả quản lý của manager (cấp 2).'},
+    {ch:'C18',q:'BSC perspective "Learning & Innovation" đo lường:',opts:['Revenue growth','Customer retention','Employee training, R&D','Defect rate'],ans:2,exp:'Learning & Innovation: đào tạo nhân viên, R&D, số bằng sáng chế, tỷ lệ nhân viên có kỹ năng mới. Là nền tảng cho 3 perspectives còn lại.'},
+    {ch:'C18',q:'Variable Costing xem Fixed FOH là:',opts:['Product cost','Period cost','Không ghi nhận','Mixed cost'],ans:1,exp:'Variable Costing: Fixed FOH = period cost → expense ngay trong kỳ. Full Costing: Fixed FOH = product cost → vào tồn kho.'},
+  ],
+  // ===== ĐỀ 3 =====
+  [
+    {ch:'C3',q:'DM used = ?',opts:['DM đầu kỳ + Mua − DM cuối kỳ','DM đầu kỳ − Mua + DM cuối kỳ','Mua − DM cuối kỳ','DM đầu kỳ + DM cuối kỳ'],ans:0,exp:'DM used = DM beginning + Purchases − DM ending. Đây là công thức cơ bản tính nguyên liệu trực tiếp sử dụng.'},
+    {ch:'C3',q:'COGM = ?',opts:['DM + DL + FOH','DM used + DL + FOH + WIP đầu − WIP cuối','Sales − Gross Profit','FG đầu + Mua − FG cuối'],ans:1,exp:'COGM = DM used + DL + FOH + Beginning WIP − Ending WIP. Nhớ cộng WIP đầu kỳ và trừ WIP cuối kỳ.'},
+    {ch:'C3',q:'Volume-based cost driver ví dụ:',opts:['Số lượng product line','Chất lượng quy trình','Sản lượng sản xuất','Quy mô thị trường'],ans:2,exp:'Volume-based driver: liên quan trực tiếp đến sản lượng (output). Số product line → structural. Chất lượng → executional.'},
+    {ch:'C3',q:'Mixed cost có công thức:',opts:['Y = bX','Y = a','Y = a + bX','Y = a − bX'],ans:2,exp:'Mixed cost (semivariable) = FC phần cố định (a) + VC phần biến đổi (bX). Ví dụ: tiền điện = phí thuê bao + phí theo kWh.'},
+    {ch:'C4',q:'Scrap trong job costing:',opts:['Luôn ghi nhận riêng','Có giá trị → ghi nhận, trừ vào FOH hoặc job','Luôn bỏ qua','Tính như abnormal loss'],ans:1,exp:'Scrap: phế liệu còn giá trị → ghi nhận revenue, trừ vào FOH (nếu chung) hoặc vào job cụ thể (nếu riêng). Không có giá trị → bỏ qua.'},
+    {ch:'C4',q:'Operation costing kết hợp:',opts:['Job và Process costing','Actual và Standard','DM và DL','FC và VC'],ans:0,exp:'Operation costing: DM theo job (mỗi batch khác nhau), DL + FOH theo process (giống nhau). Lai giữa job và process costing.'},
+    {ch:'C4',q:'Applied FOH = ?',opts:['Estimated FOH ÷ Estimated Activity','POHR × Actual Activity','Actual FOH ÷ Actual Activity','Estimated FOH × Actual Activity'],ans:1,exp:'Applied FOH = POHR × Actual Activity. POHR dùng số ước tính, nhưng applied thì nhân với activity THỰC TẾ.'},
+    {ch:'C4',q:'Job costing phù hợp với ngành:',opts:['Lọc dầu','Sản xuất xi măng','Xây dựng công trình','Sản xuất giấy'],ans:2,exp:'Job costing: sản phẩm riêng biệt, theo đơn hàng (xây dựng, in ấn theo yêu cầu). Lọc dầu, xi măng, giấy → process costing.'},
+    {ch:'C7',q:'3 giai đoạn phân bổ chi phí bộ phận (departmental):',opts:['Plan, Do, Check','Trace, Allocate, Apply','Allocate FC, Allocate VC, Apply','Estimate, Record, Adjust'],ans:1,exp:'Phase 1: Trace (chi phí trực tiếp). Phase 2: Allocate (phân bổ service → production). Phase 3: Apply (áp dụng vào sản phẩm qua POHR).'},
+    {ch:'C7',q:'Khi nào dùng NRV method?',opts:['Khi sản phẩm có thể bán tại split-off','Khi sản phẩm KHÔNG có giá bán tại split-off','Khi chỉ có 1 sản phẩm','Luôn luôn'],ans:1,exp:'NRV dùng khi sản phẩm phải xử lý thêm mới bán được → không có giá bán tại split-off. NRV = Final Sales − Separable costs.'},
+    {ch:'C7',q:'Joint cost phát sinh:',opts:['Sau split-off point','Trước split-off point','Tại điểm bán','Chỉ ở bộ phận dịch vụ'],ans:1,exp:'Joint cost: chi phí chung phát sinh TRƯỚC điểm tách (split-off). Sau split-off → separable costs (chi phí riêng biệt).'},
+    {ch:'C7',q:'Step-Down: thứ tự phân bổ ảnh hưởng:',opts:['Không ảnh hưởng gì','Ảnh hưởng đến kết quả phân bổ','Chỉ ảnh hưởng tốc độ','Ảnh hưởng đến revenue'],ans:1,exp:'Step-Down: thứ tự khác → kết quả khác. Thường bắt đầu từ bộ phận phục vụ nhiều nhất. Đề cho thứ tự → theo đề.'},
+    {ch:'C8',q:'Trong High-Low, sau khi tìm b, tìm a bằng:',opts:['a = Y − bX (dùng điểm cao hoặc thấp)','a = b × X','a = Y ÷ X','a = Y + bX'],ans:0,exp:'a = Total Cost − b × Activity. Có thể dùng điểm cao HOẶC thấp, kết quả giống nhau (vì b tính từ 2 điểm đó).'},
+    {ch:'C8',q:'t-value > 2 nghĩa là:',opts:['Mô hình tệ','Biến độc lập có ý nghĩa thống kê','R² cao','Có outlier'],ans:1,exp:'|t-value| > 2 → biến X có ý nghĩa thống kê (significant) trong việc giải thích Y. Nếu |t| < 2 → xem xét loại bỏ biến đó.'},
+    {ch:'C8',q:'SE (Standard Error of Estimate) cho biết:',opts:['Độ chính xác dự báo (càng nhỏ càng tốt)','R² của mô hình','Autocorrelation','Tổng chi phí'],ans:0,exp:'SE = sai số chuẩn ước tính. SE nhỏ → dự báo chính xác. SE lớn → mô hình dự báo kém tin cậy.'},
+    {ch:'C8',q:'F-statistic dùng để:',opts:['Kiểm tra từng biến','Kiểm tra toàn bộ mô hình có ý nghĩa không','Tìm outlier','Đo autocorrelation'],ans:1,exp:'F-statistic: kiểm tra TOÀN BỘ mô hình regression có ý nghĩa thống kê không (overall fit). t-value kiểm tra từng biến riêng lẻ.'},
+    {ch:'C11',q:'Sell/Process Further: joint cost là:',opts:['Relevant','Irrelevant','Opportunity cost','Avoidable cost'],ans:1,exp:'Joint cost đã phát sinh tại split-off → sunk cost → IRRELEVANT. Chỉ so sánh: Revenue thêm vs Cost thêm sau split-off.'},
+    {ch:'C11',q:'Linear Programming dùng khi:',opts:['Chỉ có 1 constraint','Có nhiều constraints','Không có constraint','Chỉ có 2 sản phẩm'],ans:1,exp:'LP dùng khi có NHIỀU ràng buộc (constraints) đồng thời. 1 constraint → dùng CM per unit of constraint đơn giản hơn.'},
+    {ch:'C11',q:'Depreciation of old machine trong quyết định thay máy:',opts:['Relevant','Irrelevant (sunk cost)','Opportunity cost','Avoidable cost'],ans:1,exp:'Depreciation máy cũ = sunk cost → IRRELEVANT. Đã mua rồi, khấu hao chỉ là phân bổ kế toán, không thay đổi dù giữ hay thay.'},
+    {ch:'C11',q:'Book value of old equipment trong Make/Buy:',opts:['Relevant cost','Sunk cost — irrelevant','Opportunity cost','Variable cost'],ans:1,exp:'Book value (giá trị sổ sách) = chi phí lịch sử − khấu hao lũy kế → sunk cost. Chỉ salvage value (giá trị thanh lý) mới relevant.'},
+    {ch:'C18',q:'Revenue center manager kiểm soát:',opts:['Chi phí','Doanh thu','Lợi nhuận','ROI'],ans:1,exp:'Revenue center: manager chỉ chịu trách nhiệm về doanh thu (sales). Không kiểm soát chi phí sản xuất hay đầu tư.'},
+    {ch:'C18',q:'Contribution Margin = ?',opts:['Sales − FC','Sales − VC','Sales − COGS','Revenue − All expenses'],ans:1,exp:'CM = Sales − Variable Costs. Đây là cấp 1 trong Contribution Income Statement, cho thấy phần đóng góp bù đắp FC.'},
+    {ch:'C18',q:'BSC perspective "Customer" đo lường:',opts:['ROI, Revenue growth','Defect rate, cycle time','Customer satisfaction, retention, market share','Training hours, patents'],ans:2,exp:'Customer: sự hài lòng, tỷ lệ giữ chân, thị phần, số khiếu nại. Phản ánh công ty nhìn từ góc khách hàng.'},
+    {ch:'C18',q:'BSC perspective "Financial" đo lường:',opts:['Revenue growth, ROI, EVA','Defect rate','Customer retention','Employee skills'],ans:0,exp:'Financial: kết quả tài chính cuối cùng — tăng trưởng doanh thu, ROI, EVA, lợi nhuận. Là perspective "kết quả" của chuỗi nhân quả.'},
+    {ch:'C18',q:'Chênh lệch lợi nhuận giữa Variable và Full Costing = ?',opts:['Thay đổi tồn kho × VC/unit','Thay đổi tồn kho × Fixed FOH/unit','Sales × Fixed FOH rate','Không có công thức'],ans:1,exp:'Chênh lệch = (FG cuối − FG đầu) × Fixed FOH/unit. Nếu tồn kho tăng → Full profit > Variable profit (và ngược lại).'},
+  ],
+  // ===== ĐỀ 4 =====
+  [
+    {ch:'C3',q:'COGS = ?',opts:['COGM + FG đầu − FG cuối','COGM − FG đầu + FG cuối','Sales − Gross Profit','DM + DL + FOH'],ans:0,exp:'COGS = COGM + Beginning FG − Ending FG. Thành phẩm đầu kỳ + sản xuất xong trong kỳ − thành phẩm cuối kỳ = giá vốn.'},
+    {ch:'C3',q:'FOH (Factory Overhead) KHÔNG bao gồm:',opts:['Tiền điện nhà máy','Khấu hao máy móc','Lương nhân viên bán hàng','Dầu nhớt bảo trì'],ans:2,exp:'FOH = chi phí sản xuất gián tiếp (indirect materials, indirect labor, utilities nhà máy). Lương bán hàng = SGA → period cost.'},
+    {ch:'C3',q:'Structural cost driver ví dụ:',opts:['Chất lượng quy trình TQM','Quy mô nhà máy, số product line','Giờ máy chạy','Số đơn hàng'],ans:1,exp:'Structural driver: quyết định chiến lược dài hạn — quy mô, phạm vi, công nghệ, số product line. Thay đổi cần đầu tư lớn.'},
+    {ch:'C3',q:'Cost pool là:',opts:['Nhóm chi phí gộp lại cùng 1 cost driver','Tổng chi phí công ty','Chi phí 1 sản phẩm','Chi phí 1 bộ phận'],ans:0,exp:'Cost pool = tập hợp các chi phí gộp lại dùng chung 1 cost driver (tiêu thức phân bổ). Ví dụ: FOH pool phân bổ theo giờ máy.'},
+    {ch:'C4',q:'Overapplied overhead cuối kỳ xử lý:',opts:['Tăng COGS','Giảm COGS','Không xử lý','Chuyển sang kỳ sau'],ans:1,exp:'Overapplied: đã phân bổ THỪA → cuối kỳ điều chỉnh giảm COGS (hoặc prorate giữa WIP, FG, COGS nếu chênh lệch lớn).'},
+    {ch:'C4',q:'Normal spoilage trong job costing:',opts:['Period expense','Product cost — tính vào job','Không ghi nhận','Tính vào SGA'],ans:1,exp:'Normal spoilage: hỏng trong mức bình thường → chấp nhận được → tính vào chi phí sản phẩm (product cost của job đó).'},
+    {ch:'C4',q:'Actual costing có nhược điểm:',opts:['Nhanh nhất','Chi phí chính xác nhất nhưng CHẬM (phải đợi cuối kỳ)','Dùng toàn ước tính','Chỉ áp dụng cho process'],ans:1,exp:'Actual costing: phải đợi cuối kỳ mới biết actual FOH → không tính giá kịp thời. Vì vậy normal/standard costing phổ biến hơn.'},
+    {ch:'C4',q:'POHR dùng estimated (không phải actual) vì:',opts:['Chính xác hơn','Cần tính giá sớm, không đợi cuối kỳ','Dễ tính hơn','Quy định của GAAP'],ans:1,exp:'Dùng estimated để có thể tính applied FOH NGAY khi job hoàn thành, không phải đợi đến cuối kỳ mới biết actual FOH tổng.'},
+    {ch:'C7',q:'Phương pháp phân bổ nào chính xác nhất?',opts:['Direct','Step-Down','Reciprocal','Dual allocation'],ans:2,exp:'Reciprocal: phản ánh đầy đủ dịch vụ qua lại hai chiều → chính xác nhất. Direct đơn giản nhất nhưng kém chính xác nhất.'},
+    {ch:'C7',q:'Separable cost (chi phí riêng biệt) phát sinh:',opts:['Trước split-off','Sau split-off','Tại split-off','Trước và sau split-off'],ans:1,exp:'Separable cost: chi phí xử lý thêm phát sinh SAU split-off point, chỉ gán cho sản phẩm đó. Joint cost → trước split-off.'},
+    {ch:'C7',q:'By-product khác main product ở:',opts:['Giá trị kinh tế cao hơn','Giá trị kinh tế thấp hơn nhiều','Sản lượng nhiều hơn','Không khác gì'],ans:1,exp:'By-product: giá trị kinh tế thấp so với main/joint products. Nếu giá trị tương đương → coi là joint product.'},
+    {ch:'C7',q:'Dual allocation phân bổ FC theo:',opts:['Actual usage','Budgeted/capacity usage','Revenue','Số nhân viên'],ans:1,exp:'Dual allocation: VC → actual usage (ai dùng nhiều trả nhiều). FC → budgeted/capacity (công bằng, không phạt bộ phận hiệu quả).'},
+    {ch:'C8',q:'High-Low method có nhược điểm:',opts:['Quá phức tạp','Chỉ dùng 2 điểm dữ liệu → dễ bị outlier ảnh hưởng','Cần phần mềm','Không tính được FC'],ans:1,exp:'High-Low chỉ dùng 2 điểm (cao nhất, thấp nhất) → nếu 1 điểm là outlier thì kết quả sai lệch lớn. Regression dùng tất cả dữ liệu → tốt hơn.'},
+    {ch:'C8',q:'Learning curve áp dụng cho:',opts:['Chi phí nguyên liệu','Lao động lặp đi lặp lại','Chi phí quảng cáo','FOH cố định'],ans:1,exp:'Learning curve: lao động lặp lại → càng làm càng quen → thời gian/đơn vị giảm dần. Áp dụng cho labor-intensive tasks.'},
+    {ch:'C8',q:'Trong regression, R² = 0.95 và R² = 0.60, mô hình nào tốt hơn?',opts:['R² = 0.60','R² = 0.95','Giống nhau','Không so sánh được'],ans:1,exp:'R² = 0.95 → mô hình giải thích 95% biến thiên → tốt hơn R² = 0.60 (chỉ giải thích 60%). R² càng gần 1 càng tốt.'},
+    {ch:'C8',q:'Autocorrelation trong regression được phát hiện bởi:',opts:['R²','t-value','Durbin-Watson statistic','F-statistic'],ans:2,exp:'Durbin-Watson (DW): phát hiện tự tương quan. DW gần 2 → OK. DW gần 0 hoặc 4 → có autocorrelation. R² đo sức giải thích.'},
+    {ch:'C11',q:'Trong quyết định Special Order, FC phát sinh thêm:',opts:['Luôn irrelevant','Relevant vì nó KHÁC BIỆT giữa nhận/từ chối','Luôn sunk cost','Chỉ relevant khi > VC'],ans:1,exp:'FC phát sinh THÊM do nhận đơn (ví dụ: thuê máy thêm) → relevant vì khác biệt. Chỉ FC đã có sẵn (unavoidable) mới irrelevant.'},
+    {ch:'C11',q:'Sell/Process Further: tiếp tục xử lý nếu:',opts:['Revenue tăng > Cost tăng sau split-off','Revenue tổng > Cost tổng','Joint cost thấp','CM dương'],ans:0,exp:'Tiếp tục nếu Incremental Revenue > Incremental Cost (cả hai SAU split-off). Joint cost = sunk → không xem xét.'},
+    {ch:'C11',q:'Relevant cost phải thỏa 2 điều kiện:',opts:['Lớn và quan trọng','Tương lai VÀ khác biệt giữa các phương án','Cố định và biến đổi','Trực tiếp và gián tiếp'],ans:1,exp:'Relevant cost: (1) xảy ra trong TƯƠNG LAI (future) và (2) KHÁC BIỆT (differ) giữa các phương án. Thiếu 1 → irrelevant.'},
+    {ch:'C11',q:'Salvage value máy cũ trong quyết định thay máy:',opts:['Sunk cost','Relevant (vì khác giữa giữ/bán)','Period cost','Irrelevant'],ans:1,exp:'Salvage value (giá trị thanh lý): tiền nhận được nếu bán → chỉ xảy ra khi thay → khác biệt giữa giữ/thay → RELEVANT.'},
+    {ch:'C18',q:'Profit center manager kiểm soát:',opts:['Chỉ chi phí','Chỉ doanh thu','Cả chi phí VÀ doanh thu','ROI'],ans:2,exp:'Profit center: manager kiểm soát cả chi phí và doanh thu → đánh giá bằng lợi nhuận. Nhưng không kiểm soát đầu tư (→ investment center).'},
+    {ch:'C18',q:'Khi SX < Bán, Variable Costing cho lợi nhuận:',opts:['Thấp hơn Full','Cao hơn Full','Bằng Full','Không xác định'],ans:1,exp:'SX < Bán → tồn kho giảm → Full phải expense FC từ tồn kho cũ → Full profit < Variable profit. Variable luôn expense FC ngay.'},
+    {ch:'C18',q:'Operating Income (cấp 4 Contribution Statement) = ?',opts:['CM − FC','CPC − Corporate costs','Sales − COGS','Revenue − VC'],ans:1,exp:'Operating Income = CPC − Corporate costs. Đây là cấp cuối cùng, sau khi trừ chi phí chung công ty.'},
+    {ch:'C18',q:'BSC 4 perspectives theo thứ tự nhân quả:',opts:['Financial → Customer → Internal → Learning','Learning → Internal → Customer → Financial','Customer → Financial → Internal → Learning','Internal → Learning → Financial → Customer'],ans:1,exp:'Learning & Innovation → Internal Processes → Customer → Financial. Đào tạo → Quy trình tốt → Khách hài lòng → Lợi nhuận.'},
+    {ch:'C18',q:'Full Costing ĐƯỢC chấp nhận bởi:',opts:['Chỉ IFRS','Chỉ GAAP','Cả GAAP và IFRS','Không tiêu chuẩn nào'],ans:2,exp:'Full Costing (Absorption Costing) được YÊU CẦU bởi cả GAAP và IFRS cho báo cáo tài chính bên ngoài. Variable Costing chỉ dùng nội bộ.'},
+  ],
+  // ===== ĐỀ 5 =====
+  [
+    {ch:'C3',q:'Indirect labor thuộc loại chi phí:',opts:['DL','DM','FOH','SGA'],ans:2,exp:'Indirect labor (giám sát, bảo trì nhà máy) = FOH. DL chỉ gồm lao động TRỰC TIẾP sản xuất sản phẩm.'},
+    {ch:'C3',q:'Activity-based cost driver ví dụ:',opts:['Quy mô nhà máy','Giờ máy, số đơn hàng, số lần setup','Chất lượng TQM','Phạm vi kinh doanh'],ans:1,exp:'Activity-based driver: gắn với hoạt động cụ thể — giờ máy, số setup, số inspection. Chính xác hơn volume-based.'},
+    {ch:'C3',q:'Fixed cost TỔNG khi sản lượng tăng:',opts:['Tăng theo','Giảm theo','Không đổi','Không xác định'],ans:2,exp:'FC TỔNG không đổi trong relevant range. Chỉ FC/đơn vị mới giảm khi sản lượng tăng (vì chia cho nhiều đơn vị hơn).'},
+    {ch:'C3',q:'Cost assignment gồm 2 bước:',opts:['Plan và Control','Cost tracing và Cost allocation','Estimate và Actual','Budget và Variance'],ans:1,exp:'Cost assignment = (1) Cost tracing: gán trực tiếp + (2) Cost allocation: phân bổ gián tiếp. Tracing chính xác hơn.'},
+    {ch:'C4',q:'Nếu Actual FOH = 300,000 và Applied FOH = 280,000:',opts:['Overapplied 20,000','Underapplied 20,000','Chênh lệch 0','Overapplied 280,000'],ans:1,exp:'Actual (300K) > Applied (280K) → phân bổ THIẾU 20,000 → Underapplied → tăng COGS cuối kỳ.'},
+    {ch:'C4',q:'Operation costing dùng DM theo:',opts:['Process (đồng nhất)','Job (mỗi batch khác nhau)','Standard','Không dùng DM'],ans:1,exp:'Operation costing: DM track theo từng batch/job (khác nhau), nhưng DL + FOH phân bổ theo process (giống nhau giữa các batch).'},
+    {ch:'C4',q:'Estimated Activity Base trong POHR thường là:',opts:['Actual machine hours','Budgeted DL hours hoặc machine hours','Actual DL cost','Revenue'],ans:1,exp:'Activity base dùng số BUDGETED (ước tính) — DL hours, machine hours, DL cost... Không dùng actual vì chưa biết đầu kỳ.'},
+    {ch:'C4',q:'Normal spoilage rate = 3%. Sản xuất 10,000 → spoilage bình thường:',opts:['300 units','3,000 units','30 units','100 units'],ans:0,exp:'Normal spoilage = 3% × 10,000 = 300 units → tính vào product cost. Phần vượt 300 → abnormal → period expense.'},
+    {ch:'C7',q:'Direct method ưu điểm:',opts:['Chính xác nhất','Đơn giản nhất, dễ áp dụng','Phản ánh dịch vụ chéo','Dùng hệ phương trình'],ans:1,exp:'Direct method: đơn giản nhất — phân bổ thẳng, bỏ qua dịch vụ chéo. Dễ hiểu, dễ tính. Nhưng kém chính xác nhất.'},
+    {ch:'C7',q:'Joint products là:',opts:['Sản phẩm cùng sản xuất từ 1 quy trình chung, giá trị tương đương','By-products','Sản phẩm phụ','Phế liệu'],ans:0,exp:'Joint products: 2+ sản phẩm từ cùng 1 quy trình sản xuất, không tách riêng được trước split-off, có giá trị kinh tế đáng kể.'},
+    {ch:'C7',q:'Split-off point là:',opts:['Điểm bán sản phẩm','Điểm sản phẩm tách ra thành sản phẩm riêng biệt','Điểm bắt đầu sản xuất','Điểm kết thúc sản xuất'],ans:1,exp:'Split-off point: điểm mà các sản phẩm chung bắt đầu có thể nhận diện riêng biệt. Trước đó → joint cost. Sau đó → separable cost.'},
+    {ch:'C7',q:'Reciprocal method nhược điểm:',opts:['Quá đơn giản','Phức tạp, cần giải hệ phương trình','Bỏ qua dịch vụ chéo','Không chính xác'],ans:1,exp:'Reciprocal: chính xác nhất nhưng phức tạp — cần lập và giải hệ phương trình đại số. Thực tế ít dùng vì khó tính.'},
+    {ch:'C8',q:'High-Low: Activity cao nhất 10,000 (Cost 80,000), thấp nhất 6,000 (Cost 56,000). FC = ?',opts:['24,000','20,000','80,000','56,000'],ans:1,exp:'b = (80,000−56,000)÷(10,000−6,000) = 6/unit. a = 80,000 − 6×10,000 = 20,000. Hoặc a = 56,000 − 6×6,000 = 20,000.'},
+    {ch:'C8',q:'Regression analysis ưu điểm hơn High-Low vì:',opts:['Đơn giản hơn','Dùng TẤT CẢ dữ liệu, không chỉ 2 điểm','Không cần phần mềm','Luôn cho R² = 1'],ans:1,exp:'Regression dùng tất cả data points → kết quả tin cậy hơn, ít bị ảnh hưởng bởi outlier. High-Low chỉ dùng 2 điểm.'},
+    {ch:'C8',q:'Learning curve có b < 0 nghĩa là:',opts:['Thời gian tăng','Thời gian giảm khi kinh nghiệm tăng','Không có learning effect','Chi phí tăng'],ans:1,exp:'b = ln(learning rate)/ln(2) < 0 vì learning rate < 1. Y = aX^b: khi X tăng, Y giảm → thời gian trung bình giảm.'},
+    {ch:'C8',q:'Nonconstant variance nhìn thấy khi:',opts:['Scatter plot phần dư hình phễu (fan-shaped)','R² = 1','DW = 2','Tất cả residual = 0'],ans:0,exp:'Heteroscedasticity: plot residuals vs X → hình phễu (fan-shaped, spread out). Phương sai phần dư thay đổi theo mức X.'},
+    {ch:'C11',q:'Opportunity cost có phải cash flow không?',opts:['Luôn là cash flow','Không phải cash flow — là lợi ích BỊ MẤT','Chỉ là cash flow khi > $1,000','Là sunk cost'],ans:1,exp:'Opportunity cost: lợi ích mất đi → không phải dòng tiền thực tế chi ra, nhưng VẪN relevant khi ra quyết định.'},
+    {ch:'C11',q:'Make: VC = $8, Avoidable FC = $3, Opp. cost = $2. Buy = $14. Nên:',opts:['Make ($13)','Buy ($14)','Giống nhau','Thiếu dữ liệu'],ans:0,exp:'Make cost = VC + Avoidable FC + Opportunity = 8+3+2 = $13. Buy = $14. Make rẻ hơn → chọn Make.'},
+    {ch:'C11',q:'Keep/Drop: Segment CM = $50,000, Avoidable FC = $60,000:',opts:['Keep — CM dương','Drop — CM < Avoidable FC','Giữ nguyên','Cần thêm data'],ans:1,exp:'CM ($50K) < Avoidable FC ($60K) → drop tiết kiệm $10K. Chỉ nhìn CM dương chưa đủ, phải so với avoidable FC.'},
+    {ch:'C11',q:'Joint cost trong Sell/Process Further decision:',opts:['Cần phân tích kỹ','Sunk cost — không xem xét','Opportunity cost','Avoidable cost'],ans:1,exp:'Joint cost đã phát sinh TRƯỚC split-off → sunk → irrelevant. Chỉ so incremental revenue vs incremental cost SAU split-off.'},
+    {ch:'C18',q:'4 loại SBU (Strategic Business Unit):',opts:['Cost, Revenue, Profit, Investment center','Small, Medium, Large, Enterprise','Product, Service, Hybrid, Digital','Domestic, Global, Regional, Local'],ans:0,exp:'4 SBU: Cost center (chi phí), Revenue center (doanh thu), Profit center (lợi nhuận), Investment center (ROI) — mức trách nhiệm tăng dần.'},
+    {ch:'C18',q:'Variable Costing ưu điểm:',opts:['Được GAAP chấp nhận','Không khuyến khích sản xuất thừa','Phức tạp hơn Full','Tính tất cả FOH vào sản phẩm'],ans:1,exp:'Variable Costing: Fixed FOH → period cost ngay → manager KHÔNG THỂ tăng lợi nhuận giả bằng sản xuất thừa. Nhưng GAAP không chấp nhận.'},
+    {ch:'C18',q:'Residual Income (RI) = ?',opts:['Operating Income − (Assets × Required Rate)','ROI × Assets','Sales − COGS','CM − FC'],ans:0,exp:'RI = Operating Income − (Invested Assets × Minimum Required Rate of Return). RI > 0 → tạo giá trị vượt kỳ vọng.'},
+    {ch:'C18',q:'EVA (Economic Value Added) khác RI ở:',opts:['Giống hoàn toàn','Dùng NOPAT thay vì Operating Income','Không dùng cost of capital','Chỉ dùng cho cost center'],ans:1,exp:'EVA = NOPAT − (Capital × WACC). Dùng NOPAT (after tax) và WACC thay vì accounting income và required rate.'},
+    {ch:'C18',q:'Full Costing khuyến khích sản xuất thừa vì:',opts:['FC/unit tăng','Fixed FOH ẩn trong tồn kho thay vì expense','VC giảm','Revenue tăng'],ans:1,exp:'Full Costing: SX thừa → Fixed FOH nằm trong tồn kho (asset) thay vì expense → COGS thấp hơn → lợi nhuận cao hơn (giả tạo).'},
+  ],
+  // ===== ĐỀ 6 =====
+  [
+    {ch:'C3',q:'Cost object là:',opts:['Phương pháp tính giá','Bất kỳ thứ gì cần đo lường chi phí','Chỉ sản phẩm','Chỉ bộ phận'],ans:1,exp:'Cost object: sản phẩm, dịch vụ, dự án, khách hàng, bộ phận — bất kỳ thứ gì manager muốn biết chi phí.'},
+    {ch:'C3',q:'Indirect material thuộc loại:',opts:['DM','DL','FOH','SGA'],ans:2,exp:'Indirect materials (dầu nhớt, keo dán, vật tư phụ trong nhà máy) = FOH. DM chỉ gồm nguyên liệu TRỰC TIẾP cấu thành sản phẩm.'},
+    {ch:'C3',q:'VC/đơn vị khi sản lượng tăng:',opts:['Tăng','Giảm','Không đổi','Nhảy bậc'],ans:2,exp:'VC/đơn vị KHÔNG ĐỔI trong relevant range. VC TỔNG mới tăng theo sản lượng. Ngược lại FC: tổng không đổi, đơn vị giảm.'},
+    {ch:'C3',q:'Opportunity cost driver thuộc nhóm:',opts:['Activity-based','Volume-based','Structural','Không tồn tại — opportunity là chi phí cơ hội'],ans:3,exp:'Không có "opportunity cost driver". 4 loại cost driver: Activity-based, Volume-based, Structural, Executional.'},
+    {ch:'C4',q:'Job cost sheet ghi nhận:',opts:['Chỉ DM','Chỉ DL','DM, DL, Applied FOH cho từng job','Chỉ FOH'],ans:2,exp:'Job cost sheet: theo dõi DM + DL + Applied FOH cho MỖI job riêng biệt. Là "hồ sơ chi phí" của từng công việc.'},
+    {ch:'C4',q:'Nếu chênh lệch overhead nhỏ, xử lý bằng:',opts:['Điều chỉnh toàn bộ vào COGS','Prorate giữa WIP, FG, COGS','Bỏ qua','Chuyển sang kỳ sau'],ans:0,exp:'Chênh lệch nhỏ → đơn giản: điều chỉnh hết vào COGS. Chênh lệch LỚN → prorate (phân bổ tỷ lệ) giữa WIP, FG, COGS.'},
+    {ch:'C4',q:'Process costing tính giá theo:',opts:['Từng job','Từng bộ phận/giai đoạn sản xuất','Từng khách hàng','Từng nguyên liệu'],ans:1,exp:'Process costing: tích lũy chi phí theo department/process. Chi phí chia đều cho tất cả equivalent units qua bộ phận đó.'},
+    {ch:'C4',q:'WIP cuối kỳ có 1,000 units, hoàn thành 60% conversion:',opts:['1,000 equivalent units','600 equivalent units','400 equivalent units','60 equivalent units'],ans:1,exp:'Equivalent units for conversion = 1,000 × 60% = 600. Equivalent units phản ánh công việc thực sự đã hoàn thành.'},
+    {ch:'C7',q:'Step-Down bắt đầu từ bộ phận:',opts:['Nhỏ nhất','Phục vụ nhiều bộ phận khác nhất','Có chi phí thấp nhất','Ngẫu nhiên'],ans:1,exp:'Step-Down: bắt đầu từ bộ phận hỗ trợ phục vụ nhiều bộ phận khác nhất (hoặc có tổng chi phí lớn nhất). Thứ tự đề cho → theo đề.'},
+    {ch:'C7',q:'Joint cost allocation ảnh hưởng đến:',opts:['Quyết định sell/process further','Giá trị tồn kho và COGS','Cả hai','Không ảnh hưởng gì'],ans:1,exp:'Joint cost allocation ảnh hưởng inventory valuation và COGS (báo cáo tài chính). NHƯNG không ảnh hưởng quyết định sell/process further (joint cost = sunk).'},
+    {ch:'C7',q:'Physical Measure method nhược điểm:',opts:['Quá phức tạp','Không phản ánh giá trị kinh tế của sản phẩm','Cần hệ phương trình','Chỉ dùng cho by-product'],ans:1,exp:'Physical Measure: phân bổ theo lượng vật lý → sản phẩm giá trị cao có thể chịu ít chi phí hơn sản phẩm giá trị thấp → không hợp lý.'},
+    {ch:'C7',q:'By-product revenue ghi nhận:',opts:['Như main product revenue','Trừ vào joint cost hoặc other income','Không ghi nhận','Như operating expense'],ans:1,exp:'By-product: (1) NRV trừ vào joint cost của main product, HOẶC (2) ghi nhận other income khi bán. Không phân bổ joint cost cho by-product.'},
+    {ch:'C8',q:'Cost estimation nhằm mục đích:',opts:['Xác định giá bán','Dự báo chi phí tương lai dựa trên mức hoạt động','Tính thuế','Lập báo cáo tài chính'],ans:1,exp:'Cost estimation: ước tính mối quan hệ Y = a + bX để dự báo chi phí ở các mức hoạt động khác nhau trong tương lai.'},
+    {ch:'C8',q:'Trong High-Low, nếu có outlier nên:',opts:['Vẫn dùng outlier','Loại bỏ outlier trước khi chọn High/Low','Dùng regression thay thế','Thêm dữ liệu'],ans:1,exp:'Outlier (dữ liệu bất thường) → loại bỏ trước. Nếu không → kết quả sai lệch nặng vì High-Low chỉ dùng 2 điểm.'},
+    {ch:'C8',q:'Learning rate 90% nghĩa là:',opts:['Giảm 90% mỗi lần','Mỗi lần sản lượng ×2, thời gian TB còn 90%','Tăng 90%','Mất 10% sản phẩm'],ans:1,exp:'90% learning rate: sản lượng tích lũy gấp đôi → average time × 0.9. Chậm hơn 80% learning rate (giảm ít hơn).'},
+    {ch:'C8',q:'Dependent variable (Y) trong cost estimation thường là:',opts:['Sản lượng','Giờ máy','Tổng chi phí','Giờ lao động'],ans:2,exp:'Y (dependent) = tổng chi phí cần ước tính. X (independent) = cost driver (sản lượng, giờ máy, giờ lao động...).'},
+    {ch:'C11',q:'Avoidable cost là:',opts:['Chi phí không thể tránh','Chi phí SẼ KHÔNG phát sinh nếu chọn PA khác','Sunk cost','Luôn là FC'],ans:1,exp:'Avoidable cost: chi phí có thể tránh được (tiết kiệm) nếu drop segment/stop production. Luôn relevant. Có thể là VC hoặc FC.'},
+    {ch:'C11',q:'Unavoidable FC trong Keep/Drop:',opts:['Relevant','Irrelevant — vẫn phát sinh dù drop','Opportunity cost','Variable cost'],ans:1,exp:'Unavoidable FC: vẫn phải trả dù drop (ví dụ: thuê nhà dài hạn, khấu hao) → không tiết kiệm được → irrelevant.'},
+    {ch:'C11',q:'Special Order: giá bán $12, VC/unit = $10, FC allocated = $5. Nên:',opts:['Từ chối (giá < total cost $15)','Nhận nếu còn dư công suất (giá $12 > VC $10)','Luôn từ chối','Cần thêm data'],ans:1,exp:'Giá $12 > VC $10 → CM = $2/unit dương. FC allocated = sunk/unavoidable → irrelevant. Còn dư công suất → nhận.'},
+    {ch:'C11',q:'Constraint (bottleneck) là:',opts:['Nguồn lực dư thừa','Nguồn lực giới hạn quyết định sản lượng tối đa','Chi phí cao nhất','Doanh thu thấp nhất'],ans:1,exp:'Constraint/bottleneck: nguồn lực khan hiếm nhất (giờ máy, nguyên liệu, nhân công) → quyết định mix sản phẩm tối ưu.'},
+    {ch:'C18',q:'ROI = ?',opts:['Revenue ÷ Assets','Operating Income ÷ Invested Assets','Sales − COGS','CM ÷ Sales'],ans:1,exp:'ROI = Operating Income ÷ Average Invested Assets. Thước đo hiệu quả sử dụng vốn đầu tư của investment center.'},
+    {ch:'C18',q:'ROI có nhược điểm:',opts:['Quá phức tạp','Khuyến khích manager từ chối dự án tốt vì ROI < hiện tại','Không ai dùng','Chỉ dùng cho cost center'],ans:1,exp:'ROI trap: manager có ROI cao sẽ từ chối dự án có ROI thấp hơn (dù vẫn > required rate) vì sợ kéo ROI bình quân xuống.'},
+    {ch:'C18',q:'Throughput costing chỉ tính vào product cost:',opts:['DM + DL + FOH','DM + DL','Chỉ DM','Chỉ VC'],ans:2,exp:'Throughput costing (super-variable): CHỈ DM là product cost. DL và FOH đều là period cost. Cực đoan nhất trong 3 phương pháp.'},
+    {ch:'C18',q:'BSC tránh focus quá nhiều vào:',opts:['Customer','Chỉ Financial metrics','Internal processes','Learning'],ans:1,exp:'BSC ra đời vì doanh nghiệp focus quá nhiều vào chỉ số tài chính ngắn hạn. BSC bổ sung 3 perspectives phi tài chính → cân bằng.'},
+    {ch:'C18',q:'Contribution Income Statement khác Functional Income Statement ở:',opts:['Dùng Variable Costing, phân loại theo behavior (VC vs FC)','Dùng Full Costing','Không phân loại chi phí','Giống nhau'],ans:0,exp:'Contribution: phân loại theo cost behavior (VC/FC). Functional: phân loại theo function (production/SGA). Contribution → Variable Costing.'},
+  ],
+  // ===== ĐỀ 7 =====
+  [
+    {ch:'C3',q:'Cost tracing vs Cost allocation:',opts:['Giống nhau','Tracing = gán trực tiếp, Allocation = phân bổ gián tiếp','Tracing cho FC, Allocation cho VC','Allocation chính xác hơn'],ans:1,exp:'Tracing: gán chi phí TRỰC TIẾP cho cost object (chính xác). Allocation: PHÂN BỔ chi phí gián tiếp dùng cost driver (ước tính).'},
+    {ch:'C3',q:'SGA expenses thuộc loại chi phí:',opts:['Product cost','Period cost','Conversion cost','Prime cost'],ans:1,exp:'SGA (Selling, General & Administrative) = period cost → ghi nhận expense ngay trong kỳ, không đi qua tồn kho.'},
+    {ch:'C3',q:'FC/đơn vị khi sản lượng tăng:',opts:['Tăng','Giảm','Không đổi','Nhảy bậc'],ans:1,exp:'FC/đơn vị GIẢM khi sản lượng tăng (vì FC tổng chia cho nhiều unit hơn). Đây là lý do KHÔNG dùng FC/unit ra quyết định.'},
+    {ch:'C3',q:'Depreciation máy móc nhà máy thuộc:',opts:['DM','DL','FOH','SGA'],ans:2,exp:'Depreciation máy SẢN XUẤT = FOH (chi phí sản xuất gián tiếp). Depreciation thiết bị VĂN PHÒNG → SGA (period cost).'},
+    {ch:'C4',q:'POHR = Estimated FOH $600,000 ÷ Estimated 30,000 DLH. POHR = ?',opts:['$20/DLH','$30/DLH','$600/DLH','$0.05/DLH'],ans:0,exp:'POHR = 600,000 ÷ 30,000 = $20/DLH. Nghĩa là mỗi giờ lao động trực tiếp được phân bổ $20 FOH.'},
+    {ch:'C4',q:'Nếu POHR = $20/DLH và actual DLH = 28,000. Applied FOH = ?',opts:['$600,000','$560,000','$1,400','$20'],ans:1,exp:'Applied FOH = POHR × Actual Activity = $20 × 28,000 = $560,000. Dùng rate ước tính nhân activity thực tế.'},
+    {ch:'C4',q:'Equivalent units phản ánh:',opts:['Số sản phẩm hoàn thành','Lượng công việc thực sự đã hoàn thành (kể cả dở dang)','Chỉ sản phẩm bán được','Tổng sản lượng bao gồm spoilage'],ans:1,exp:'Equivalent units: quy đổi sản phẩm dở dang thành đơn vị hoàn thành tương đương. 100 units hoàn thành 50% = 50 equivalent units.'},
+    {ch:'C4',q:'Job costing accumulate costs by:',opts:['Department','Individual job/batch','Time period','Product line'],ans:1,exp:'Job costing: tích lũy chi phí theo TỪNG JOB hoặc batch riêng biệt. Process costing: theo department/process.'},
+    {ch:'C7',q:'Khi 2 service depts phục vụ lẫn nhau, nên dùng:',opts:['Direct method','Step-Down method','Reciprocal method','Không phân bổ'],ans:2,exp:'Có dịch vụ qua lại hai chiều → Reciprocal method phản ánh chính xác nhất bằng hệ phương trình đại số.'},
+    {ch:'C7',q:'Allocating FC of service dept by actual usage có vấn đề:',opts:['Quá chính xác','Bộ phận dùng ít bị "phạt" khi bộ phận khác dùng nhiều','Không có vấn đề','Quá đơn giản'],ans:1,exp:'FC theo actual usage: nếu Dept A dùng ít → tỷ lệ % tăng → chịu nhiều FC hơn → bị "phạt" vì hiệu quả. Dùng budgeted/capacity tốt hơn.'},
+    {ch:'C7',q:'Joint cost allocation method KHÔNG ảnh hưởng:',opts:['Inventory valuation','COGS','Quyết định sell/process further','Báo cáo tài chính'],ans:2,exp:'Joint cost allocation → ảnh hưởng BCTC (inventory, COGS). NHƯNG quyết định sell/process further chỉ nhìn incremental (joint cost = sunk).'},
+    {ch:'C7',q:'NRV method: sản phẩm A bán $100, separable cost $30. NRV = ?',opts:['$130','$70','$100','$30'],ans:1,exp:'NRV = Final Sales Value − Separable costs = $100 − $30 = $70. Dùng NRV này để phân bổ joint cost.'},
+    {ch:'C8',q:'Independent variable (X) trong cost estimation:',opts:['Tổng chi phí','Cost driver (giờ máy, sản lượng...)','Profit','Revenue'],ans:1,exp:'X = independent variable = cost driver: giờ máy, giờ lao động, sản lượng, số setup... Là biến giải thích Y (tổng chi phí).'},
+    {ch:'C8',q:'p-value < 0.05 trong regression:',opts:['Mô hình tệ','Biến/mô hình có ý nghĩa thống kê','R² thấp','Có multicollinearity'],ans:1,exp:'p-value < 0.05 (hoặc 0.01) → reject null hypothesis → biến có ý nghĩa thống kê ở mức tin cậy 95% (hoặc 99%).'},
+    {ch:'C8',q:'Multicollinearity trong multiple regression:',opts:['R² thấp','Các biến X tương quan mạnh với nhau','DW gần 0','Phương sai đồng nhất'],ans:1,exp:'Multicollinearity: 2+ biến X tương quan mạnh → khó xác định biến nào ảnh hưởng Y. t-value giảm, hệ số không ổn định.'},
+    {ch:'C8',q:'Cumulative average-time learning model:',opts:['Thời gian đơn vị cuối giảm','Thời gian TRUNG BÌNH tích lũy giảm theo learning rate','Thời gian tăng','Chi phí nguyên liệu giảm'],ans:1,exp:'Cumulative average-time model: mỗi lần sản lượng ×2 → thời gian trung bình (cumulative) × learning rate. TB giảm, không phải đơn vị cuối.'},
+    {ch:'C11',q:'Incremental analysis nghĩa là:',opts:['Phân tích toàn bộ chi phí','Chỉ phân tích chi phí/revenue KHÁC BIỆT giữa các PA','Phân tích FC','Phân tích sunk cost'],ans:1,exp:'Incremental analysis: chỉ xem xét khoản KHÁC BIỆT (incremental/differential) giữa các phương án. Giống nhau → bỏ qua.'},
+    {ch:'C11',q:'Qualitative factors trong quyết định Make/Buy:',opts:['Chỉ có số liệu','Chất lượng, kiểm soát, bí mật công nghệ, uy tín nhà cung cấp','Không quan trọng','Chỉ xem chi phí'],ans:1,exp:'Ngoài chi phí, cần xem: chất lượng, tin cậy nhà cung cấp, bảo mật công nghệ, linh hoạt sản xuất. Đôi khi quan trọng hơn số liệu.'},
+    {ch:'C11',q:'Theory of Constraints (TOC) tập trung vào:',opts:['Giảm tất cả chi phí','Tối đa throughput tại bottleneck','Tăng FC','Giảm revenue'],ans:1,exp:'TOC: tìm bottleneck (constraint) → tối đa throughput (sản lượng) tại đó. Mở rộng bottleneck → tăng lợi nhuận toàn hệ thống.'},
+    {ch:'C11',q:'Differential cost = ?',opts:['Sunk cost','Chênh lệch chi phí giữa 2 phương án','Total cost','Average cost'],ans:1,exp:'Differential (incremental) cost: phần CHI PHÍ KHÁC BIỆT giữa phương án này và phương án kia. Là cơ sở ra quyết định.'},
+    {ch:'C18',q:'Transfer pricing giữa 2 division:',opts:['Chỉ dùng market price','Min = VC + Opportunity cost of seller','Luôn = Full cost','Không ảnh hưởng company profit'],ans:1,exp:'Minimum transfer price = VC per unit + Opportunity cost per unit (của division bán). Giá chuyển nhượng ảnh hưởng profit từng division.'},
+    {ch:'C18',q:'Margin (ROI) = ?',opts:['Operating Income ÷ Sales','Sales ÷ Assets','Assets ÷ Income','Income ÷ Equity'],ans:0,exp:'Margin = Operating Income ÷ Sales (tỷ suất lợi nhuận). ROI = Margin × Turnover = (Income/Sales) × (Sales/Assets).'},
+    {ch:'C18',q:'Turnover (ROI) = ?',opts:['Operating Income ÷ Sales','Sales ÷ Invested Assets','Assets ÷ Sales','Revenue ÷ Equity'],ans:1,exp:'Turnover = Sales ÷ Average Invested Assets (vòng quay tài sản). ROI = Margin × Turnover.'},
+    {ch:'C18',q:'Strategy map trong BSC thể hiện:',opts:['Doanh thu từng năm','Mối quan hệ nhân quả giữa các objectives','Danh sách KPI','Lương nhân viên'],ans:1,exp:'Strategy map: sơ đồ liên kết nhân quả giữa các mục tiêu chiến lược qua 4 perspectives. Cho thấy "làm A → dẫn đến B".'},
+    {ch:'C18',q:'Lagging indicators là:',opts:['Chỉ số đo kết quả đã xảy ra (revenue, profit)','Chỉ số dự báo tương lai','Chỉ số chi phí','Chỉ số nhân sự'],ans:0,exp:'Lagging: đo kết quả ĐÃ xảy ra (revenue, profit, market share). Leading: dự báo tương lai (training hours, R&D investment).'},
+  ],
+  // ===== ĐỀ 8 =====
+  [
+    {ch:'C3',q:'Direct Labor (DL) là:',opts:['Tất cả lao động trong nhà máy','Lao động TRỰC TIẾP sản xuất sản phẩm','Lương quản lý','Lao động bảo trì'],ans:1,exp:'DL: lao động trực tiếp tham gia sản xuất (công nhân lắp ráp, may, hàn). Giám sát, bảo trì = indirect labor → FOH.'},
+    {ch:'C3',q:'Product cost đi qua tài khoản nào trước khi thành COGS?',opts:['SGA','Tồn kho (Inventory)','Revenue','Equity'],ans:1,exp:'Product cost → Inventory (Materials → WIP → FG) → COGS khi bán. Period cost → Expense ngay, không qua tồn kho.'},
+    {ch:'C3',q:'Tiền thuê nhà máy thuộc:',opts:['DM','DL','FOH (Fixed)','SGA'],ans:2,exp:'Thuê NHÀ MÁY = FOH cố định (chi phí sản xuất gián tiếp). Thuê văn phòng bán hàng → SGA. Phân biệt theo vị trí sử dụng.'},
+    {ch:'C3',q:'Cost behavior phân loại chi phí theo:',opts:['Chức năng','Phản ứng với thay đổi mức hoạt động','Thời gian','Bộ phận'],ans:1,exp:'Cost behavior: chi phí thay đổi thế nào khi activity level (sản lượng, giờ máy...) thay đổi → Variable, Fixed, Mixed, Step.'},
+    {ch:'C4',q:'Plantwide rate vs Departmental rate:',opts:['Giống nhau','Plantwide dùng 1 rate cho cả nhà máy, Departmental dùng rate riêng mỗi bộ phận','Departmental kém chính xác hơn','Plantwide phức tạp hơn'],ans:1,exp:'Plantwide: 1 POHR cho toàn nhà máy (đơn giản). Departmental: mỗi department có POHR riêng (chính xác hơn vì phản ánh khác biệt).'},
+    {ch:'C4',q:'Overapplied overhead cuối kỳ → COGS:',opts:['Tăng','Giảm','Không đổi','Chuyển kỳ sau'],ans:1,exp:'Overapplied: đã phân bổ THỪA → cuối kỳ điều chỉnh GIẢM COGS (credit COGS). Underapplied → tăng COGS.'},
+    {ch:'C4',q:'Nếu Actual FOH = Estimated FOH:',opts:['Luôn không có chênh lệch','Vẫn có thể chênh lệch vì actual activity ≠ estimated activity','Applied FOH = 0','POHR = 0'],ans:1,exp:'POHR dùng estimated FOH ÷ estimated activity. Applied = POHR × ACTUAL activity. Dù FOH giống nhau, activity khác → vẫn chênh lệch.'},
+    {ch:'C4',q:'Cost of goods manufactured statement cho biết:',opts:['Doanh thu','Tổng chi phí sản xuất hoàn thành trong kỳ (COGM)','Lợi nhuận','Chi phí bán hàng'],ans:1,exp:'COGM statement: tổng hợp DM used + DL + FOH + Beginning WIP − Ending WIP = chi phí sản phẩm hoàn thành chuyển sang FG.'},
+    {ch:'C7',q:'ABC (Activity-Based Costing) phân bổ FOH theo:',opts:['Chỉ sản lượng','Nhiều cost driver theo hoạt động thực tế','1 cost driver duy nhất','Revenue'],ans:1,exp:'ABC: dùng nhiều cost drivers phản ánh hoạt động thực tế (setup, inspection, handling) → chính xác hơn traditional volume-based.'},
+    {ch:'C7',q:'Cross-subsidization trong phân bổ chi phí:',opts:['Phân bổ chính xác','Sản phẩm này chịu chi phí của sản phẩm khác','Không có vấn đề','Chỉ xảy ra với ABC'],ans:1,exp:'Cross-subsidization: phân bổ sai → sản phẩm A chịu chi phí lẽ ra của B. Thường xảy ra khi dùng volume-based rate cho sản phẩm đa dạng.'},
+    {ch:'C7',q:'Joint cost KHÔNG phân bổ cho:',opts:['Main products','Joint products','By-products (phương pháp NRV trừ)','Tất cả đều được phân bổ'],ans:2,exp:'By-product: giá trị thấp → thường KHÔNG phân bổ joint cost. Thay vào đó trừ NRV by-product vào joint cost của main products.'},
+    {ch:'C7',q:'Service department examples:',opts:['Assembly, Painting','Human Resources, Maintenance, IT','Sales, Marketing','All production depts'],ans:1,exp:'Service departments: HR, Maintenance, IT, Accounting — hỗ trợ production departments (Assembly, Painting, Machining...).'},
+    {ch:'C8',q:'Account analysis method:',opts:['Dùng regression','Manager phân loại từng khoản chi phí là VC hay FC','Chỉ dùng 2 điểm','Dùng learning curve'],ans:1,exp:'Account analysis: manager dựa vào kinh nghiệm/hiểu biết phân loại từng tài khoản chi phí → VC hoặc FC. Chủ quan nhưng thực tế.'},
+    {ch:'C8',q:'Scatter plot (visual fit) dùng để:',opts:['Thay thế regression','Nhìn trực quan mối quan hệ X-Y trước khi chạy regression','Tính chính xác a và b','Phát hiện multicollinearity'],ans:1,exp:'Scatter plot: vẽ biểu đồ phân tán X-Y → nhìn trực quan có mối quan hệ tuyến tính không, có outlier không, trước khi dùng các phương pháp khác.'},
+    {ch:'C8',q:'Engineering method (work measurement):',opts:['Dùng dữ liệu lịch sử','Phân tích quy trình vật lý/kỹ thuật để ước tính chi phí','Chỉ dùng regression','Dùng learning curve'],ans:1,exp:'Engineering method: phân tích từng bước quy trình sản xuất → ước tính chi phí dựa trên input vật lý (nguyên liệu, giờ, máy). Không cần data lịch sử.'},
+    {ch:'C8',q:'Adjusted R² khác R² ở:',opts:['Giống hoàn toàn','Điều chỉnh cho số biến — tránh R² tăng giả khi thêm biến','Luôn cao hơn R²','Không dùng trong regression'],ans:1,exp:'Adjusted R²: "phạt" khi thêm biến vô ích. R² luôn tăng khi thêm biến (dù vô nghĩa). Adjusted R² chỉ tăng nếu biến mới thực sự cải thiện.'},
+    {ch:'C11',q:'Các chi phí sau đây, cái nào relevant trong Make/Buy: (1) VC make, (2) Allocated FC, (3) Purchase price, (4) Salvage of old equip:',opts:['Tất cả','1, 3, 4','1, 2, 3','Chỉ 2 và 4'],ans:1,exp:'VC make → relevant (avoidable). Purchase price → relevant (khác biệt). Salvage → relevant (chỉ nhận khi stop making). Allocated FC → irrelevant.'},
+    {ch:'C11',q:'Shadow price trong Linear Programming:',opts:['Giá bán sản phẩm','Giá trị thêm vào profit nếu relaxed 1 unit constraint','Giá mua nguyên liệu','Giá chuyển nhượng'],ans:1,exp:'Shadow price: lợi nhuận tăng thêm nếu nới lỏng constraint 1 unit. Cho biết constraint nào đáng đầu tư mở rộng nhất.'},
+    {ch:'C11',q:'Outsourcing (buy) nên cân nhắc khi:',opts:['Luôn outsource rẻ hơn','Supplier rẻ hơn VÀ đáng tin cậy, không mất kiểm soát chất lượng','Chỉ khi FC = 0','Không bao giờ outsource'],ans:1,exp:'Outsource: xem xét cả định lượng (chi phí) và định tính (chất lượng, tin cậy, bảo mật, linh hoạt). Rẻ hơn chưa chắc tốt hơn.'},
+    {ch:'C11',q:'Contribution Margin per unit = ?',opts:['Revenue − Total cost','Selling price − VC per unit','Selling price − FC per unit','Revenue − COGS'],ans:1,exp:'CM/unit = Price − VC/unit. Phần đóng góp bù đắp FC và tạo lợi nhuận từ MỖI đơn vị sản phẩm bán ra.'},
+    {ch:'C18',q:'Balanced Scorecard kết nối chiến lược với:',opts:['Chỉ chỉ số tài chính','Các KPI cụ thể qua 4 perspectives','Chỉ customer satisfaction','Chỉ internal processes'],ans:1,exp:'BSC: chuyển chiến lược thành KPI cụ thể, đo lường được, qua 4 góc nhìn cân bằng → không thiên lệch chỉ tài chính.'},
+    {ch:'C18',q:'RI > 0 nghĩa là:',opts:['Lỗ','Lợi nhuận vượt kỳ vọng tối thiểu → tạo giá trị','Break-even','ROI < required rate'],ans:1,exp:'RI > 0 → Operating Income > Required return on assets → division tạo giá trị vượt mức yêu cầu tối thiểu của công ty.'},
+    {ch:'C18',q:'RI ưu hơn ROI vì:',opts:['Đơn giản hơn','Khuyến khích manager nhận dự án có return > required rate','Không cần tính toán','GAAP yêu cầu'],ans:1,exp:'RI: manager nhận dự án nếu RI > 0 (return > required rate), dù kéo ROI trung bình xuống. Giải quyết ROI dysfunctional behavior.'},
+    {ch:'C18',q:'Leading indicators ví dụ:',opts:['Revenue, profit','Số giờ training, R&D spending, customer complaints','Market share hiện tại','COGS'],ans:1,exp:'Leading: chỉ số DỰ BÁO kết quả tương lai. Training → năng lực → hiệu suất. R&D → sản phẩm mới. Complaints → mất khách.'},
+    {ch:'C18',q:'Functional Income Statement phân loại chi phí theo:',opts:['Cost behavior (VC vs FC)','Function (production vs SGA)','BSC perspective','Thời gian'],ans:1,exp:'Functional: phân loại theo chức năng — Cost of Goods Sold (production) vs Operating Expenses (SGA). Dùng với Full Costing.'},
+  ],
+  // ===== ĐỀ 9 =====
+  [
+    {ch:'C3',q:'Hoa hồng bán hàng (sales commission) thuộc:',opts:['FOH','DL','SGA — Variable period cost','DM'],ans:2,exp:'Sales commission = SGA (selling expense) = period cost biến đổi. Liên quan đến bán hàng, không phải sản xuất → period cost.'},
+    {ch:'C3',q:'Electricity nhà máy là chi phí:',opts:['DM','DL','FOH (thường là mixed cost)','SGA'],ans:2,exp:'Tiền điện NHÀ MÁY = FOH. Thường là mixed cost: phần cố định (phí thuê bao) + phần biến đổi (theo kWh sản xuất).'},
+    {ch:'C3',q:'Idle time (thời gian chờ) của công nhân SX:',opts:['DL','FOH','SGA','Không ghi nhận'],ans:1,exp:'Idle time: công nhân SX không làm việc (chờ nguyên liệu, máy hỏng) → gián tiếp → FOH, không phải DL.'},
+    {ch:'C3',q:'Cost driver phân bổ chính xác khi:',opts:['Đơn giản nhất','Có mối quan hệ nhân quả với chi phí','Rẻ nhất','Ngẫu nhiên'],ans:1,exp:'Cost driver tốt: có quan hệ nhân quả (cause-and-effect) với chi phí. Giờ máy → phân bổ chi phí máy. Không chọn ngẫu nhiên.'},
+    {ch:'C4',q:'Underapplied $15,000 cuối kỳ → entry:',opts:['Cr. COGS 15,000','Dr. COGS 15,000 (tăng COGS)','Dr. FOH Control 15,000','Cr. WIP 15,000'],ans:1,exp:'Underapplied: FOH thực > applied → thiếu → tăng COGS (Dr. COGS, Cr. Manufacturing Overhead Applied/Control).'},
+    {ch:'C4',q:'Normal costing: FOH applied $200,000, Actual FOH $220,000:',opts:['Overapplied $20,000','Underapplied $20,000','Chính xác','Không đủ dữ liệu'],ans:1,exp:'Applied $200K < Actual $220K → thiếu $20K → Underapplied $20,000. Normal costing dùng POHR nên có thể chênh lệch.'},
+    {ch:'C4',q:'Operation costing áp dụng cho:',opts:['Sản phẩm hoàn toàn giống nhau','Sản phẩm cùng quy trình nhưng DM khác (giày da vs giày vải)','Sản phẩm hoàn toàn khác nhau','Dịch vụ'],ans:1,exp:'Operation costing: batch sản phẩm qua cùng quy trình (conversion giống) nhưng DM khác. Ví dụ: giày da vs giày vải qua cùng line.'},
+    {ch:'C4',q:'Conversion cost trong process costing:',opts:['DM + DL','DL + FOH','DM + FOH','DM + DL + FOH'],ans:1,exp:'Conversion cost = DL + FOH. Trong process costing, DM thường thêm vào đầu, conversion thêm đều dọc quy trình → tỷ lệ completion khác nhau.'},
+    {ch:'C7',q:'Phân bổ chi phí bộ phận dịch vụ gồm mấy giai đoạn?',opts:['1','2','3','4'],ans:2,exp:'3 phases: (1) Trace chi phí trực tiếp cho departments. (2) Allocate service dept → production dept. (3) Apply FOH cho sản phẩm qua POHR.'},
+    {ch:'C7',q:'Direct method nhược điểm:',opts:['Quá phức tạp','Bỏ qua dịch vụ chéo → kém chính xác','Cần hệ phương trình','Mất nhiều thời gian'],ans:1,exp:'Direct: bỏ qua hoàn toàn dịch vụ qua lại giữa service depts → không phản ánh đúng → kém chính xác nhất trong 3 methods.'},
+    {ch:'C7',q:'Sales Value at Split-off KHÔNG dùng được khi:',opts:['Có nhiều joint products','Sản phẩm không có giá bán tại split-off','Giá bán cao','Chi phí thấp'],ans:1,exp:'Sales Value at Split-off: cần giá bán TẠI split-off. Nếu sản phẩm phải xử lý thêm mới bán được → không có giá tại split-off → dùng NRV.'},
+    {ch:'C7',q:'Separable cost KHÔNG được tính vào joint cost vì:',opts:['Quá lớn','Phát sinh SAU split-off, có thể gán trực tiếp cho sản phẩm','Không quan trọng','GAAP cấm'],ans:1,exp:'Separable cost: phát sinh sau split-off → gán riêng cho từng sản phẩm chịu → không phải joint cost (joint cost chỉ trước split-off).'},
+    {ch:'C8',q:'Regression equation: Y = 15,000 + 8X. Nếu X = 2,000:',opts:['$31,000','$16,000','$15,008','$23,000'],ans:0,exp:'Y = 15,000 + 8 × 2,000 = 15,000 + 16,000 = $31,000. FC = $15,000, VC = $8/unit × 2,000 units = $16,000.'},
+    {ch:'C8',q:'Confidence interval trong regression:',opts:['Phạm vi mà Y thực tế có khả năng rơi vào','R² của mô hình','Autocorrelation','Learning rate'],ans:0,exp:'Confidence interval: khoảng tin cậy — phạm vi mà giá trị Y thực tế có khả năng nằm trong (thường 95% hoặc 99%).'},
+    {ch:'C8',q:'Incremental unit-time learning model khác cumulative average:',opts:['Giống nhau','Incremental: thời gian ĐƠN VỊ CUỐI giảm theo learning rate','Incremental phức tạp hơn','Cumulative chính xác hơn'],ans:1,exp:'Incremental unit-time: thời gian đơn vị CUỐI CÙNG (không phải average) × learning rate mỗi khi sản lượng ×2. Mỗi model cho kết quả khác.'},
+    {ch:'C8',q:'Dùng Cost Estimation cho mục đích nào?',opts:['Chỉ lập BCTC','Budgeting, planning, pricing, cost control','Chỉ tính thuế','Chỉ tính lương'],ans:1,exp:'Cost estimation: dự toán ngân sách, lập kế hoạch, định giá sản phẩm, kiểm soát chi phí. Rất quan trọng cho quản trị.'},
+    {ch:'C11',q:'Trong quyết định, FC nào relevant?',opts:['Tất cả FC','Chỉ avoidable FC (thay đổi theo quyết định)','Không FC nào','Chỉ allocated FC'],ans:1,exp:'Avoidable FC: FC có thể tiết kiệm nếu chọn PA khác → relevant. Unavoidable FC (vẫn phát sinh dù thế nào) → irrelevant.'},
+    {ch:'C11',q:'Complementary effects trong Keep/Drop:',opts:['Không ảnh hưởng','Drop 1 segment có thể giảm doanh thu segment khác','Luôn tích cực','Chỉ ảnh hưởng FC'],ans:1,exp:'Complementary: drop 1 sản phẩm → khách hàng mua ít sản phẩm khác (vì mua kèm). Phải tính lost CM của segment liên quan.'},
+    {ch:'C11',q:'CM per machine hour: Product A = $20, Product B = $15. Constraint = machine hours. Ưu tiên:',opts:['Product B','Product A (CM per constraint cao hơn)','Giống nhau','Cần thêm data'],ans:1,exp:'Limited resources → ưu tiên sản phẩm có CM per unit of CONSTRAINT cao nhất. A = $20/MH > B = $15/MH → ưu tiên A.'},
+    {ch:'C11',q:'Depreciation of new machine trong quyết định thay máy:',opts:['Irrelevant','Relevant (tương lai + khác biệt)','Sunk cost','Giống depreciation máy cũ'],ans:1,exp:'Depreciation MÁY MỚI: chi phí tương lai + chỉ phát sinh nếu mua → relevant. Depreciation máy cũ: sunk cost → irrelevant. KHÁC NHAU!'},
+    {ch:'C18',q:'DuPont formula: ROI = ?',opts:['Income ÷ Assets','Margin × Turnover','Sales × Profit','Assets ÷ Revenue'],ans:1,exp:'DuPont: ROI = Margin (Income/Sales) × Turnover (Sales/Assets). Phân tích ROI thành 2 thành phần để cải thiện.'},
+    {ch:'C18',q:'RI nhược điểm:',opts:['Khó so sánh giữa divisions có quy mô khác nhau','Không đo được lợi nhuận','Quá đơn giản','Không dùng cost of capital'],ans:0,exp:'RI = số tuyệt đối → division lớn thường có RI lớn hơn. Khó so sánh công bằng giữa divisions quy mô khác nhau. ROI (%) dễ so hơn.'},
+    {ch:'C18',q:'Negotiated transfer price nằm giữa:',opts:['0 và VC','VC + Opportunity cost (min) và Market price (max)','Revenue và Cost','Không có phạm vi'],ans:1,exp:'Negotiated: giữa minimum (VC + Opp cost) của seller và maximum (market price hoặc cost savings) của buyer. Hai bên thương lượng.'},
+    {ch:'C18',q:'Full Costing: SX 10,000, Bán 8,000, Fixed FOH = $100,000. Chênh lệch profit vs Variable:',opts:['$20,000 (Full > Variable)','$20,000 (Variable > Full)','$0','$100,000'],ans:0,exp:'Tồn kho tăng 2,000 units. Fixed FOH/unit = $100K ÷ 10K = $10. Chênh lệch = 2,000 × $10 = $20,000. Full > Variable (tồn kho tăng).'},
+    {ch:'C18',q:'Nonfinancial measures ví dụ:',opts:['Revenue, ROI, EPS','Customer satisfaction, defect rate, employee turnover','Net income, gross margin','COGS, SGA'],ans:1,exp:'Nonfinancial: chỉ số phi tài chính — sự hài lòng KH, tỷ lệ lỗi, turnover nhân viên, cycle time. BSC cân bằng financial + nonfinancial.'},
+  ],
+  // ===== ĐỀ 10 =====
+  [
+    {ch:'C3',q:'Overtime premium (phụ trội ngoài giờ) của công nhân SX:',opts:['DL','FOH (nếu không do job cụ thể)','SGA','Không ghi nhận'],ans:1,exp:'Overtime premium: thường → FOH (vì ngoài giờ do tải chung nhà máy, không phải lỗi của job nào). Nếu customer yêu cầu gấp → tính cho job đó.'},
+    {ch:'C3',q:'DM + DL + FOH = ?',opts:['Total product cost (manufacturing cost)','Period cost','Conversion cost','Prime cost'],ans:0,exp:'DM + DL + FOH = tổng chi phí sản xuất (total manufacturing/product cost). Đi vào tồn kho, thành COGS khi bán.'},
+    {ch:'C3',q:'Mixed cost: tiền điện nhà máy $500/tháng + $0.10/kWh. Nếu dùng 10,000 kWh:',opts:['$500','$1,000','$1,500','$10,500'],ans:2,exp:'Y = a + bX = 500 + 0.10 × 10,000 = 500 + 1,000 = $1,500. Gồm phần cố định $500 và biến đổi $1,000.'},
+    {ch:'C3',q:'Glue and nails dùng trong sản xuất (giá trị nhỏ) thuộc:',opts:['DM','Indirect materials → FOH','DL','SGA'],ans:1,exp:'Keo, đinh giá trị nhỏ: vật liệu phụ → indirect materials → FOH. DM chỉ gồm nguyên liệu chính cấu thành sản phẩm, có giá trị đáng kể.'},
+    {ch:'C4',q:'ABC (Activity-Based Costing) giúp giải quyết:',opts:['Đơn giản hóa tính toán','Cross-subsidization do volume-based allocation','Giảm total cost','Tăng revenue'],ans:1,exp:'ABC: dùng nhiều cost driver theo hoạt động → phân bổ chính xác hơn → giảm cross-subsidization (sản phẩm này chịu chi phí của SP khác).'},
+    {ch:'C4',q:'WIP beginning = $20K, DM added = $50K, DL = $30K, Applied FOH = $40K, WIP ending = $25K. COGM = ?',opts:['$115,000','$140,000','$120,000','$165,000'],ans:0,exp:'COGM = WIP beg + DM + DL + Applied FOH − WIP end = 20 + 50 + 30 + 40 − 25 = $115,000.'},
+    {ch:'C4',q:'Actual costing dùng:',opts:['Tất cả estimated','Tất cả actual (DM, DL, FOH thực tế)','DM+DL actual, FOH estimated','DM actual, DL+FOH estimated'],ans:1,exp:'Actual costing: DM actual + DL actual + FOH actual. Chính xác nhất nhưng chậm (phải đợi cuối kỳ mới biết actual FOH).'},
+    {ch:'C4',q:'Prorate là gì?',opts:['Điều chỉnh tất cả vào COGS','Phân bổ chênh lệch overhead tỷ lệ giữa WIP, FG, COGS','Bỏ qua chênh lệch','Chuyển sang kỳ sau'],ans:1,exp:'Prorate: khi chênh lệch overhead LỚN → phân bổ tỷ lệ cho WIP, FG, COGS (theo số dư). Chính xác hơn điều chỉnh hết vào COGS.'},
+    {ch:'C7',q:'Reciprocal: Dept A phục vụ B 40%, B phục vụ A 20%. Lập:',opts:['Phân bổ tuần tự','Hệ PT: A* = A + 0.2B*, B* = B + 0.4A*','Bỏ qua dịch vụ chéo','Chỉ phân bổ cho production'],ans:1,exp:'Reciprocal: lập hệ phương trình phản ánh dịch vụ hai chiều. Giải hệ → tìm allocated cost thực của mỗi service dept → phân bổ cho production.'},
+    {ch:'C7',q:'Nếu 3 joint products cùng split-off, chi phí SAU split-off:',opts:['Joint cost','Separable cost — phân riêng cho từng SP','Sunk cost','Irrelevant'],ans:1,exp:'Chi phí SAU split-off = separable cost. Mỗi sản phẩm chịu chi phí xử lý riêng của mình. Joint cost chỉ TRƯỚC split-off.'},
+    {ch:'C7',q:'Dual allocation giải quyết vấn đề:',opts:['Reciprocal allocation','FC phân bổ theo actual → bộ phận hiệu quả bị phạt','Joint cost','By-product'],ans:1,exp:'Dual allocation: tách VC (theo actual) và FC (theo budgeted/capacity) → tránh bộ phận hiệu quả (dùng ít) chịu nhiều FC hơn.'},
+    {ch:'C7',q:'Phương pháp phân bổ joint cost nào dùng đơn vị vật lý?',opts:['NRV','Sales Value at Split-off','Physical Measure','Dual allocation'],ans:2,exp:'Physical Measure: dùng đơn vị vật lý (kg, lít, số lượng) để phân bổ. Đơn giản nhưng không phản ánh giá trị kinh tế.'},
+    {ch:'C8',q:'Nếu DW = 0.5 trong regression:',opts:['Không có vấn đề','Có positive autocorrelation (DW xa 2 về phía 0)','Mô hình hoàn hảo','R² = 1'],ans:1,exp:'DW = 0.5 (xa 2, gần 0) → positive autocorrelation: phần dư có xu hướng → vi phạm giả định independence. Cần xem xét lại model.'},
+    {ch:'C8',q:'Total cost = $400K khi activity = 50K units. VC = $6/unit. FC = ?',opts:['$100,000','$200,000','$300,000','$400,000'],ans:0,exp:'FC = Total − VC = 400,000 − (6 × 50,000) = 400,000 − 300,000 = $100,000.'},
+    {ch:'C8',q:'Learning curve áp dụng tốt nhất cho:',opts:['Sản xuất tự động hoàn toàn','Công việc lặp đi lặp lại, labor-intensive','Chi phí nguyên liệu','FOH cố định'],ans:1,exp:'Learning curve: hiệu quả nhất với labor-intensive, lặp lại (assembly thủ công). Tự động hóa cao → ít learning effect vì máy không "học".'},
+    {ch:'C8',q:'Simple regression có mấy biến X?',opts:['0','1','Nhiều','Không giới hạn'],ans:1,exp:'Simple regression: 1 biến X (independent). Multiple regression: 2+ biến X. Cả hai đều có 1 biến Y (dependent).'},
+    {ch:'C11',q:'Total relevant cost of making gồm:',opts:['Avoidable VC + Avoidable FC + Opportunity cost','All VC + All FC','Chỉ VC','Chỉ FC'],ans:0,exp:'Relevant cost of making = Avoidable VC + Avoidable FC + Opportunity cost (nếu có). Unavoidable FC và allocated cost → bỏ qua.'},
+    {ch:'C11',q:'Nếu drop segment, allocated FC chung thường:',opts:['Biến mất','Phân bổ lại cho segments còn lại','Giảm 50%','Chuyển thành VC'],ans:1,exp:'Allocated FC chung (corporate overhead): không mất đi khi drop 1 segment → phải phân bổ lại cho segments còn lại. Vì vậy allocated FC = irrelevant.'},
+    {ch:'C11',q:'Optimal product mix khi có constraint:',opts:['Sản xuất bằng nhau tất cả SP','Ưu tiên SP có CM/unit cao nhất','Ưu tiên SP có CM per constraint unit cao nhất','Ưu tiên SP có revenue cao nhất'],ans:2,exp:'Constraint → ưu tiên CM per unit of CONSTRAINT (giờ máy, giờ LĐ...). CM/unit cao nhưng dùng nhiều constraint → có thể không tối ưu.'},
+    {ch:'C11',q:'Incremental revenue > Incremental cost trong Sell/Process Further:',opts:['Bán ngay tại split-off','Tiếp tục xử lý thêm','Không xác định','Dừng sản xuất'],ans:1,exp:'Revenue thêm > Cost thêm → có lời từ việc xử lý thêm → nên tiếp tục process further. Ngược lại → bán ngay tại split-off.'},
+    {ch:'C18',q:'Market price transfer pricing dùng khi:',opts:['Không có thị trường bên ngoài','Có thị trường bên ngoài competitive cho sản phẩm đó','Division không có lựa chọn','Luôn luôn'],ans:1,exp:'Market price: dùng khi có thị trường cạnh tranh bên ngoài → giá chuyển nhượng = giá thị trường. Công bằng nhất cho cả 2 divisions.'},
+    {ch:'C18',q:'Cost-based transfer price nhược điểm:',opts:['Quá đơn giản','Có thể chuyển inefficiency từ seller sang buyer','Không tính FC','Luôn chính xác'],ans:1,exp:'Cost-based: nếu dùng actual cost → seller inefficient → chi phí cao → buyer chịu → không khuyến khích seller cải thiện. Nên dùng standard cost.'},
+    {ch:'C18',q:'Full Costing: SX 8,000, Bán 10,000, Fixed FOH = $80,000:',opts:['Full profit > Variable profit','Variable profit > Full profit','Bằng nhau','Chênh lệch $80,000'],ans:1,exp:'SX < Bán → tồn kho giảm 2,000. Fixed FOH/unit = $80K÷8K = $10. Chênh lệch = 2,000 × $10 = $20K. Variable > Full (vì Full expense FC từ tồn kho cũ).'},
+    {ch:'C18',q:'BSC measures nên có cả leading VÀ lagging vì:',opts:['GAAP yêu cầu','Leading dự báo tương lai, lagging xác nhận kết quả → cân bằng','Chỉ cần lagging','Chỉ cần leading'],ans:1,exp:'Cần cả hai: lagging (revenue, profit) xác nhận kết quả. Leading (training, R&D, complaints) cảnh báo sớm vấn đề. Chỉ có 1 loại → thiếu.'},
+    {ch:'C18',q:'Variable Costing bị GAAP từ chối cho BCTC ngoài vì:',opts:['Quá phức tạp','Không tính Fixed FOH vào product cost → không matching đầy đủ','Không ai hiểu','Tính sai revenue'],ans:1,exp:'GAAP: tất cả chi phí sản xuất (kể cả Fixed FOH) phải là product cost → matching principle. Variable Costing loại FC khỏi product cost → vi phạm.'},
+  ],
 ];
+
+// Chọn bộ đề
+let selectedSet = 0;
+(function renderSetBtns(){
+  const c = document.getElementById('exam-set-selector');
+  if(!c) return;
+  for(let i=0;i<10;i++){
+    const b=document.createElement('button');
+    b.className='exam-set-btn'+(i===0?' active':'');
+    b.textContent=i+1;
+    b.onclick=function(){
+      document.querySelectorAll('.exam-set-btn').forEach(x=>x.classList.remove('active'));
+      this.classList.add('active'); selectedSet=i;
+    };
+    c.appendChild(b);
+  }
+})();
 
 let examAnswers = [], examTimer, examSeconds;
 function startExam() {
-  // shuffle and pick 25
-  const qs = [...examBank].sort(()=>Math.random()-.5).slice(0,25);
-  // randomize options
+  const qs = examSets[selectedSet].map(q=>({...q}));
+  // randomize options per question
   qs.forEach(q => {
     const idx = q.opts.map((_,i)=>i).sort(()=>Math.random()-.5);
     q._opts = idx.map(i=>q.opts[i]); q._ans = idx.indexOf(q.ans);
@@ -695,7 +1003,8 @@ function startExam() {
   document.getElementById('exam-setup').style.display = 'none';
   document.getElementById('exam-active').style.display = 'block';
   document.getElementById('exam-result-area').style.display = 'none';
-  // render questions
+  document.getElementById('exam-set-label').textContent = 'Đề '+(selectedSet+1)+' / 10';
+  document.getElementById('exam-clock').style.color = '';
   const container = document.getElementById('exam-questions');
   container.innerHTML = '';
   qs.forEach((q,qi) => {
@@ -722,6 +1031,8 @@ function submitExam() {
   clearInterval(examTimer);
   const qs = window._examQs;
   let score = 0;
+  // Tính điểm theo chương
+  const chScore = {}, chTotal = {};
   document.getElementById('exam-active').style.display = 'none';
   document.getElementById('exam-result-area').style.display = 'block';
   const review = document.getElementById('exam-review');
@@ -729,21 +1040,80 @@ function submitExam() {
   qs.forEach((q,i) => {
     const correct = examAnswers[i]===q._ans;
     if(correct) score++;
+    if(!chTotal[q.ch]) { chTotal[q.ch]=0; chScore[q.ch]=0; }
+    chTotal[q.ch]++; if(correct) chScore[q.ch]++;
     const div = document.createElement('div');
     div.className = 'exam-review-q '+(correct?'q-correct':'q-wrong');
+    div.setAttribute('data-result', correct?'correct':'wrong');
     let html = `<div class="exam-q-head"><span class="exam-q-badge">Câu ${i+1}</span><span class="exam-q-chap">${q.ch}</span><span style="margin-left:auto;font-size:14px">${correct?'✅':'❌'}</span></div>`;
-    html += `<div style="font-size:14px;font-weight:500;margin-bottom:6px">${q.q}</div>`;
-    if(!correct && examAnswers[i]>=0) html += `<div style="font-size:13px;color:var(--wrong)">Bạn chọn: ${String.fromCharCode(65+examAnswers[i])}. ${q._opts[examAnswers[i]]}</div>`;
-    if(!correct && examAnswers[i]<0) html += `<div style="font-size:13px;color:var(--wrong)">Chưa trả lời</div>`;
-    html += `<div style="font-size:13px;color:var(--correct)">Đáp án: ${String.fromCharCode(65+q._ans)}. ${q._opts[q._ans]}</div>`;
-    html += `<div class="exam-review-answer">${q.exp}</div>`;
+    html += `<div style="font-size:14px;font-weight:500;margin-bottom:8px">${q.q}</div>`;
+    // Hiển thị TẤT CẢ options với color coding chi tiết
+    html += '<div class="exam-review-opts">';
+    q._opts.forEach((o,oi) => {
+      const isCorrect = oi === q._ans;
+      const isChosen = oi === examAnswers[i];
+      let cls = 'exam-review-opt ';
+      let icon = '';
+      if(isCorrect) { cls += 'opt-correct'; icon = '✅'; }
+      else if(isChosen && !isCorrect) { cls += 'opt-wrong'; icon = '❌'; }
+      else { cls += 'opt-neutral'; icon = '○'; }
+      html += `<div class="${cls}"><span class="opt-icon">${icon}</span><span>${String.fromCharCode(65+oi)}. ${o}</span></div>`;
+    });
+    html += '</div>';
+    // Hiển thị giải thích chi tiết
+    if(!correct) {
+      html += `<div class="exam-review-answer" style="border-left:3px solid var(--wrong);margin-top:10px">`;
+      if(examAnswers[i]>=0) {
+        html += `<div style="color:var(--wrong);font-weight:600;margin-bottom:4px">❌ Bạn chọn: ${String.fromCharCode(65+examAnswers[i])}. ${q._opts[examAnswers[i]]} — SAI</div>`;
+      } else {
+        html += `<div style="color:var(--wrong);font-weight:600;margin-bottom:4px">⚠️ Bạn chưa trả lời câu này</div>`;
+      }
+      html += `<div style="color:var(--correct);font-weight:600;margin-bottom:4px">✅ Đáp án đúng: ${String.fromCharCode(65+q._ans)}. ${q._opts[q._ans]}</div>`;
+      html += `<div style="margin-top:6px"><b>📖 Giải thích:</b> ${q.exp}</div>`;
+      html += `</div>`;
+    } else {
+      html += `<div class="exam-review-answer" style="border-left:3px solid var(--correct);margin-top:10px">`;
+      html += `<div style="color:var(--correct);font-weight:600;margin-bottom:4px">✅ Chính xác!</div>`;
+      html += `<div>${q.exp}</div>`;
+      html += `</div>`;
+    }
     div.innerHTML = html; review.appendChild(div);
   });
+  // Hiển thị tổng kết theo chương
+  const summary = document.getElementById('exam-ch-summary');
+  let shtml = '<h4>📊 Tổng Kết Theo Chương</h4>';
+  const chapters = Object.keys(chTotal).sort();
+  chapters.forEach(ch => {
+    const pct = Math.round(chScore[ch]/chTotal[ch]*100);
+    const cls = pct>=80?'good':pct>=50?'mid':'bad';
+    shtml += `<div class="exam-ch-row"><span style="min-width:40px;font-weight:600">${ch}</span>`;
+    shtml += `<div class="exam-ch-bar-bg"><div class="exam-ch-bar ${cls}" style="width:${pct}%"></div></div>`;
+    shtml += `<span style="min-width:60px;text-align:right;font-weight:500">${chScore[ch]}/${chTotal[ch]}</span></div>`;
+  });
+  // Gợi ý chương cần ôn
+  const weakChs = chapters.filter(ch => chScore[ch]/chTotal[ch] < 0.75);
+  if(weakChs.length > 0) {
+    shtml += `<div style="margin-top:12px;padding:10px;background:var(--wrong-bg);border-radius:8px;font-size:13px;color:var(--wrong)">`;
+    shtml += `<b>📚 Cần ôn lại:</b> ${weakChs.join(', ')} — Xem lại Cheat Sheet và làm Quiz cho các chương này!`;
+    shtml += `</div>`;
+  }
+  summary.innerHTML = shtml;
+  // Điểm tổng
   const pct = Math.round(score/qs.length*100);
   document.getElementById('exam-score-display').textContent = score+'/'+qs.length;
   document.getElementById('exam-score-display').style.color = pct>=60?'var(--correct)':'var(--wrong)';
-  document.getElementById('exam-score-text').textContent = `${pct}% — ${score} câu đúng`;
-  document.getElementById('exam-verdict').textContent = pct>=80?'🔥 Xuất sắc! Sẵn sàng chiến rồi!':pct>=60?'👍 Khá ổn, ôn thêm phần sai nha!':'📚 Cần ôn lại kỹ, xem đáp án bên dưới!';
+  document.getElementById('exam-score-text').textContent = `Đề ${selectedSet+1} — ${pct}% — ${score} câu đúng`;
+  document.getElementById('exam-verdict').textContent = pct>=80?'🔥 Xuất sắc! Sẵn sàng chiến rồi!':pct>=60?'👍 Khá ổn, ôn thêm phần sai nha!':'📚 Cần ôn lại kỹ, xem chi tiết bên dưới!';
+  // Default filter: chỉ hiện câu sai
+  filterExamReview('wrong');
+}
+function filterExamReview(mode) {
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('filter-'+mode).classList.add('active');
+  document.querySelectorAll('.exam-review-q').forEach(q => {
+    if(mode==='all') q.style.display='block';
+    else q.style.display = q.getAttribute('data-result')==='wrong'?'block':'none';
+  });
 }
 function resetExam() {
   document.getElementById('exam-setup').style.display = 'block';
