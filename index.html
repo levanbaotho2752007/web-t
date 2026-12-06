@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cost Management — Ôn Thi Tổng Hợp</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* -- Design: deep navy + amber accent, IBM Plex for clarity, tab-based study app -- */
+:root {
+  --bg: #f5f6f8; --bg2: #ffffff; --bg3: #eef0f4;
+  --text: #1a1d23; --text2: #5a5f6b; --text3: #8b909c;
+  --accent: #d97706; --accent2: #f59e0b; --accent-bg: #fef3c7;
+  --correct: #16a34a; --correct-bg: #dcfce7;
+  --wrong: #dc2626; --wrong-bg: #fee2e2;
+  --border: #d1d5db; --shadow: rgba(0,0,0,.06);
+  --font: 'IBM Plex Sans', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+  --radius: 10px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1117; --bg2: #1a1d25; --bg3: #252830;
+    --text: #e8eaed; --text2: #9ca3af; --text3: #6b7280;
+    --accent: #f59e0b; --accent2: #fbbf24; --accent-bg: #422006;
+    --correct: #4ade80; --correct-bg: #052e16;
+    --wrong: #f87171; --wrong-bg: #450a0a;
+    --border: #374151; --shadow: rgba(0,0,0,.3);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1117; --bg2: #1a1d25; --bg3: #252830;
+  --text: #e8eaed; --text2: #9ca3af; --text3: #6b7280;
+  --accent: #f59e0b; --accent2: #fbbf24; --accent-bg: #422006;
+  --correct: #4ade80; --correct-bg: #052e16;
+  --wrong: #f87171; --wrong-bg: #450a0a;
+  --border: #374151; --shadow: rgba(0,0,0,.3);
+  color-scheme: dark;
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: var(--font); background: var(--bg); color: var(--text);
+  line-height: 1.6; -webkit-font-smoothing: antialiased;
+}
+</style>
+</head>
+<body>
+
+<!-- ===== HEADER ===== -->
+<style>
+.app-header {
+  background: var(--bg2); border-bottom: 1px solid var(--border);
+  padding: 12px 20px; display: flex; align-items: center; gap: 12px;
+  position: sticky; top: 0; z-index: 100;
+}
+.app-logo { font-size: 20px; font-weight: 700; color: var(--accent); white-space: nowrap; }
+.app-logo span { color: var(--text2); font-weight: 400; font-size: 14px; margin-left: 6px; }
+.nav-tabs {
+  display: flex; gap: 4px; margin-left: auto; flex-wrap: wrap;
+}
+.nav-tab {
+  padding: 6px 14px; border-radius: 8px; border: none; background: transparent;
+  color: var(--text2); font: 500 13px var(--font); cursor: pointer; transition: all .15s;
+  white-space: nowrap;
+}
+.nav-tab:hover { background: var(--bg3); color: var(--text); }
+.nav-tab.active { background: var(--accent); color: #fff; }
+@media (max-width: 600px) {
+  .app-header { flex-wrap: wrap; }
+  .nav-tabs { width: 100%; justify-content: center; }
+  .nav-tab { font-size: 12px; padding: 5px 10px; }
+}
+</style>
+<header class="app-header">
+  <div class="app-logo">CM Review<span>6 Chapters</span></div>
+  <nav class="nav-tabs">
+    <button class="nav-tab active" data-tab="cheatsheet">📋 Cheat Sheet</button>
+    <button class="nav-tab" data-tab="flashcards">🃏 Flashcards</button>
+    <button class="nav-tab" data-tab="quiz">✏️ Quiz</button>
+    <button class="nav-tab" data-tab="exam">📝 Thi Thử</button>
+  </nav>
+</header>
+
+<!-- ===== CHEAT SHEET ===== -->
+<style>
+.tab-content { display: none; padding: 20px; max-width: 900px; margin: 0 auto; }
+.tab-content.active { display: block; }
+.cs-chapter { margin-bottom: 24px; }
+.cs-title {
+  font-size: 16px; font-weight: 700; color: var(--accent);
+  padding: 8px 14px; background: var(--accent-bg); border-radius: var(--radius);
+  margin-bottom: 10px; cursor: pointer; display: flex; align-items: center; gap: 8px;
+}
+.cs-title::after { content: '▾'; margin-left: auto; font-size: 12px; transition: transform .2s; }
+.cs-title.collapsed::after { transform: rotate(-90deg); }
+.cs-body { padding: 0 14px; }
+.cs-body.hidden { display: none; }
+.cs-card {
+  background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 14px; margin-bottom: 8px; box-shadow: 0 1px 3px var(--shadow);
+}
+.cs-card h4 { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+.cs-card p, .cs-card li { font-size: 13px; color: var(--text2); line-height: 1.5; }
+.cs-card ul { padding-left: 18px; }
+.formula {
+  font-family: var(--mono); font-size: 13px; background: var(--bg3);
+  padding: 6px 10px; border-radius: 6px; margin: 4px 0; display: inline-block;
+  color: var(--accent); font-weight: 500;
+}
+.trap {
+  border-left: 3px solid var(--wrong); padding-left: 10px; margin-top: 6px;
+  font-size: 12px; color: var(--wrong);
+}
+</style>
+<div id="cheatsheet" class="tab-content active">
+
+<div class="cs-chapter">
+  <div class="cs-title" onclick="toggleChapter(this)">C3 — Basic Cost Management Concepts</div>
+  <div class="cs-body">
+    <div class="cs-card">
+      <h4>Chi phí sản phẩm vs Chi phí kỳ</h4>
+      <p><b>Product costs:</b> DM + DL + FOH → tồn kho → COGS khi bán.<br>
+      <b>Period costs:</b> SGA → chi phí ngay trong kỳ, không qua tồn kho.</p>
+      <p><span class="formula">Prime Cost = DM + DL</span> <span class="formula">Conversion Cost = DL + FOH</span></p>
+    </div>
+    <div class="cs-card">
+      <h4>Dòng chảy Chi phí (Cost Flow)</h4>
+      <p><span class="formula">COGM = DM used + DL + FOH + WIP đầu kỳ − WIP cuối kỳ</span></p>
+      <p><span class="formula">COGS = COGM + FG đầu kỳ − FG cuối kỳ</span></p>
+      <p><span class="formula">DM used = DM đầu kỳ + Mua − DM cuối kỳ</span></p>
+    </div>
+    <div class="cs-card">
+      <h4>Cost Behavior</h4>
+      <p><b>Variable:</b> tổng thay đổi, đơn vị cố định. <b>Fixed:</b> tổng cố định, đơn vị thay đổi. <b>Mixed:</b> Y = a + bX. <b>Step:</b> cố định trong 1 khoảng, nhảy bậc.</p>
+      <div class="trap">⚠ Bẫy: Dùng unit FC để ra quyết định → SAI! FC tổng mới đúng.</div>
+    </div>
+    <div class="cs-card">
+      <h4>Cost Drivers</h4>
+      <p><b>Activity-based:</b> giờ máy, số đơn hàng. <b>Volume-based:</b> sản lượng. <b>Structural:</b> quy mô, phạm vi. <b>Executional:</b> chất lượng quy trình.</p>
+    </div>
+  </div>
+</div>
+
+<div class="cs-chapter">
+  <div class="cs-title" onclick="toggleChapter(this)">C4 — Job Costing</div>
+  <div class="cs-body">
+    <div class="cs-card">
+      <h4>Predetermined FOH Rate</h4>
+      <p><span class="formula">POHR = Estimated FOH ÷ Estimated Activity Base</span></p>
+      <p><span class="formula">Applied FOH = POHR × Actual Activity</span></p>
+      <p>Underapplied (Applied < Actual) → tăng COGS. Overapplied → giảm COGS.</p>
+      <div class="trap">⚠ Bẫy: POHR dùng số ước tính cả tử & mẫu, KHÔNG dùng số thực tế.</div>
+    </div>
+    <div class="cs-card">
+      <h4>Job vs Process Costing</h4>
+      <p><b>Job:</b> sản phẩm riêng biệt (xây nhà, in ấn). <b>Process:</b> sản phẩm đồng nhất hàng loạt (nước ngọt, xi măng).</p>
+      <p><b>Spoilage:</b> Normal = product cost (tính vào job). Abnormal = period expense (tách ra).</p>
+    </div>
+    <div class="cs-card">
+      <h4>3 phương pháp đo lường</h4>
+      <p><b>Actual:</b> dùng chi phí thực tế (chậm). <b>Normal:</b> DM+DL thực, FOH ước tính (phổ biến nhất). <b>Standard:</b> tất cả ước tính (nhanh nhất).</p>
+    </div>
+  </div>
+</div>
+
+<div class="cs-chapter">
+  <div class="cs-title" onclick="toggleChapter(this)">C7 — Cost Allocation (Phân bổ chi phí)</div>
+  <div class="cs-body">
+    <div class="cs-card">
+      <h4>3 phương pháp phân bổ bộ phận dịch vụ</h4>
+      <p><b>Direct:</b> bỏ qua dịch vụ chéo giữa các bộ phận hỗ trợ → phân bổ thẳng cho bộ phận sản xuất.</p>
+      <p><b>Step-Down:</b> phân bổ tuần tự, bộ phận phục vụ nhiều nhất trước. Đã phân bổ xong thì KHÔNG quay lại.</p>
+      <p><b>Reciprocal:</b> dùng hệ phương trình, chính xác nhất.</p>
+      <div class="trap">⚠ Bẫy Step-Down: thứ tự phân bổ ảnh hưởng kết quả. Đề cho thứ tự → theo đề.</div>
+    </div>
+    <div class="cs-card">
+      <h4>Joint Cost Allocation</h4>
+      <p><span class="formula">Physical Measure: theo số lượng/trọng lượng sản phẩm</span></p>
+      <p><span class="formula">Sales Value at Split-off: theo doanh thu tại điểm tách</span></p>
+      <p><span class="formula">NRV = Sales Value − Cost after Split-off</span></p>
+      <p>By-product: giá trị nhỏ → trừ vào chi phí sản phẩm chính hoặc ghi nhận thu nhập khác.</p>
+    </div>
+  </div>
+</div>
+
+<div class="cs-chapter">
+  <div class="cs-title" onclick="toggleChapter(this)">C8 — Cost Estimation (Ước tính chi phí)</div>
+  <div class="cs-body">
+    <div class="cs-card">
+      <h4>High-Low Method</h4>
+      <p><span class="formula">b (VC/unit) = (Cost cao − Cost thấp) ÷ (Activity cao − Activity thấp)</span></p>
+      <p><span class="formula">a (FC) = Total Cost − b × Activity</span></p>
+      <p><span class="formula">Y = a + bX</span></p>
+      <div class="trap">⚠ Bẫy: Chọn điểm CAO NHẤT và THẤP NHẤT của Activity (X), không phải của Cost (Y)!</div>
+    </div>
+    <div class="cs-card">
+      <h4>Regression Analysis</h4>
+      <p><b>R²:</b> % biến thiên giải thích được (càng gần 1 càng tốt). <b>t-value:</b> |t| > 2 → biến có ý nghĩa. <b>SE:</b> sai số chuẩn (càng nhỏ càng tốt). <b>Durbin-Watson:</b> gần 2 = không tự tương quan.</p>
+    </div>
+    <div class="cs-card">
+      <h4>Learning Curve</h4>
+      <p><span class="formula">Y = aX^b (b = ln(learning rate) / ln(2))</span></p>
+      <p>80% learning rate: mỗi lần sản lượng tích lũy gấp đôi → thời gian trung bình giảm còn 80%.</p>
+    </div>
+  </div>
+</div>
+
+<div class="cs-chapter">
+  <div class="cs-title" onclick="toggleChapter(this)">C11 — Decision Making</div>
+  <div class="cs-body">
+    <div class="cs-card">
+      <h4>Relevant Cost = Tương lai + Khác biệt giữa các phương án</h4>
+      <p><b>Sunk cost:</b> đã xảy ra → KHÔNG relevant. <b>Allocated FC:</b> thường KHÔNG relevant (vẫn phát sinh dù chọn PA nào).</p>
+      <div class="trap">⚠ Bẫy kinh điển: Depreciation = sunk cost. Allocated overhead thường irrelevant.</div>
+    </div>
+    <div class="cs-card">
+      <h4>5 dạng quyết định</h4>
+      <p><b>Special Order:</b> nhận nếu giá ≥ VC/unit (khi còn dư công suất).</p>
+      <p><b>Make/Buy:</b> so sánh avoidable cost vs mua ngoài + opportunity cost.</p>
+      <p><b>Sell/Process Further:</b> tiếp tục nếu revenue thêm > cost thêm (joint cost = irrelevant).</p>
+      <p><b>Keep/Drop:</b> giữ nếu CM > avoidable FC. Drop nếu CM < avoidable FC.</p>
+      <p><b>Limited Resources:</b> ưu tiên sản phẩm có <span class="formula">CM per unit of constraint</span> cao nhất.</p>
+    </div>
+  </div>
+</div>
+
+<div class="cs-chapter">
+  <div class="cs-title" onclick="toggleChapter(this)">C18 — Strategic Performance Measurement</div>
+  <div class="cs-body">
+    <div class="cs-card">
+      <h4>Contribution Income Statement (4 cấp)</h4>
+      <p><span class="formula">Sales − VC = Contribution Margin</span></p>
+      <p><span class="formula">CM − Controllable FC = Controllable Margin</span></p>
+      <p><span class="formula">Controllable Margin − Non-controllable FC = CPC</span></p>
+      <p><span class="formula">CPC − Corporate costs = Operating Income</span></p>
+    </div>
+    <div class="cs-card">
+      <h4>Variable vs Full Costing</h4>
+      <p>Khác biệt duy nhất: <b>Fixed FOH</b> — Variable → period cost, Full → product cost.</p>
+      <p><span class="formula">Chênh lệch = (FG cuối − FG đầu) × Fixed FOH/unit</span></p>
+      <p>SX > Bán → Full profit > Variable profit. SX < Bán → ngược lại. SX = Bán → bằng nhau.</p>
+      <div class="trap">⚠ Bẫy: Full costing có thể khuyến khích sản xuất thừa để tăng lợi nhuận giả.</div>
+    </div>
+    <div class="cs-card">
+      <h4>Balanced Scorecard — 4 Perspectives</h4>
+      <p><b>Learning & Innovation</b> → <b>Internal Processes</b> → <b>Customer</b> → <b>Financial</b></p>
+      <p>Chuỗi nhân quả: Đào tạo nhân viên → Cải tiến quy trình → Khách hài lòng → Lợi nhuận tăng.</p>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ===== FLASHCARDS ===== -->
+<style>
+.fc-controls {
+  display: flex; gap: 8px; align-items: center; justify-content: center;
+  margin-bottom: 16px; flex-wrap: wrap;
+}
+.fc-select {
+  padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--bg2); color: var(--text); font: 14px var(--font); cursor: pointer;
+}
+.fc-counter { font-size: 14px; color: var(--text2); font-weight: 500; min-width: 80px; text-align: center; }
+.fc-area { display: flex; justify-content: center; align-items: center; min-height: 280px; perspective: 800px; }
+.fc-card-wrap {
+  width: 100%; max-width: 520px; height: 260px; cursor: pointer; position: relative;
+}
+.fc-card-inner {
+  width: 100%; height: 100%; position: relative;
+  transition: transform .5s; transform-style: preserve-3d;
+}
+.fc-card-wrap.flipped .fc-card-inner { transform: rotateY(180deg); }
+.fc-front, .fc-back {
+  position: absolute; inset: 0; backface-visibility: hidden;
+  border-radius: var(--radius); padding: 24px; display: flex;
+  flex-direction: column; justify-content: center; align-items: center;
+  text-align: center; border: 2px solid var(--border); box-shadow: 0 4px 12px var(--shadow);
+}
+.fc-front { background: var(--bg2); }
+.fc-back { background: var(--accent-bg); transform: rotateY(180deg); }
+.fc-label { font-size: 11px; color: var(--text3); position: absolute; top: 12px; left: 16px; }
+.fc-q { font-size: 17px; font-weight: 600; color: var(--text); line-height: 1.4; }
+.fc-a { font-size: 15px; color: var(--text); line-height: 1.5; }
+.fc-hint { font-size: 12px; color: var(--text3); margin-top: 12px; }
+.fc-nav { display: flex; gap: 10px; justify-content: center; margin-top: 16px; }
+.fc-btn {
+  padding: 8px 20px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--bg2); color: var(--text); font: 500 14px var(--font); cursor: pointer;
+  transition: background .15s;
+}
+.fc-btn:hover { background: var(--bg3); }
+.fc-btn.accent { background: var(--accent); color: #fff; border-color: var(--accent); }
+</style>
+<div id="flashcards" class="tab-content">
+  <div class="fc-controls">
+    <select class="fc-select" id="fc-chapter">
+      <option value="all">Tất cả chương</option>
+      <option value="c3">C3 — Basic Costs</option>
+      <option value="c4">C4 — Job Costing</option>
+      <option value="c7">C7 — Cost Allocation</option>
+      <option value="c8">C8 — Cost Estimation</option>
+      <option value="c11">C11 — Decision Making</option>
+      <option value="c18">C18 — Performance</option>
+    </select>
+    <button class="fc-btn" onclick="shuffleCards()">🔀 Trộn</button>
+    <div class="fc-counter" id="fc-counter">1 / 30</div>
+  </div>
+  <div class="fc-area">
+    <div class="fc-card-wrap" id="fc-card" onclick="this.classList.toggle('flipped')">
+      <div class="fc-card-inner">
+        <div class="fc-front"><span class="fc-label">Câu hỏi</span><div class="fc-q" id="fc-q"></div><div class="fc-hint">Nhấn để lật</div></div>
+        <div class="fc-back"><span class="fc-label">Trả lời</span><div class="fc-a" id="fc-a"></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="fc-nav">
+    <button class="fc-btn" onclick="prevCard()">← Trước</button>
+    <button class="fc-btn accent" onclick="nextCard()">Tiếp →</button>
+  </div>
+</div>
+
+<!-- ===== QUIZ ===== -->
+<style>
+.quiz-setup { text-align: center; padding: 40px 20px; }
+.quiz-setup h2 { font-size: 22px; margin-bottom: 8px; }
+.quiz-setup p { color: var(--text2); margin-bottom: 20px; }
+.quiz-opts { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 20px; }
+.quiz-opt {
+  padding: 8px 16px; border-radius: 8px; border: 2px solid var(--border);
+  background: var(--bg2); color: var(--text); font: 500 14px var(--font); cursor: pointer;
+}
+.quiz-opt.selected { border-color: var(--accent); background: var(--accent-bg); color: var(--accent); }
+.quiz-start {
+  padding: 12px 32px; border-radius: var(--radius); border: none;
+  background: var(--accent); color: #fff; font: 600 16px var(--font); cursor: pointer;
+}
+.quiz-area { display: none; }
+.quiz-progress { height: 4px; background: var(--bg3); border-radius: 2px; margin-bottom: 20px; }
+.quiz-bar { height: 100%; background: var(--accent); border-radius: 2px; transition: width .3s; }
+.quiz-q-num { font-size: 13px; color: var(--text3); margin-bottom: 6px; }
+.quiz-q-text { font-size: 18px; font-weight: 600; margin-bottom: 16px; line-height: 1.4; }
+.quiz-options { display: flex; flex-direction: column; gap: 8px; }
+.quiz-option {
+  padding: 12px 16px; border-radius: var(--radius); border: 2px solid var(--border);
+  background: var(--bg2); font: 14px var(--font); cursor: pointer; text-align: left;
+  transition: all .15s; color: var(--text);
+}
+.quiz-option:hover:not(.disabled) { border-color: var(--accent); }
+.quiz-option.correct { border-color: var(--correct); background: var(--correct-bg); }
+.quiz-option.wrong { border-color: var(--wrong); background: var(--wrong-bg); }
+.quiz-option.disabled { cursor: default; opacity: .7; }
+.quiz-explain {
+  margin-top: 12px; padding: 12px; border-radius: var(--radius);
+  background: var(--bg3); font-size: 13px; color: var(--text2); display: none; line-height: 1.5;
+}
+.quiz-next-wrap { text-align: center; margin-top: 16px; display: none; }
+.quiz-result { text-align: center; padding: 40px 20px; display: none; }
+.quiz-score { font-size: 48px; font-weight: 700; color: var(--accent); }
+.quiz-score-label { font-size: 16px; color: var(--text2); margin-bottom: 20px; }
+</style>
+<div id="quiz" class="tab-content">
+  <div class="quiz-setup" id="quiz-setup">
+    <h2>Quiz Trắc Nghiệm</h2>
+    <p>Chọn chương muốn luyện, 10 câu ngẫu nhiên mỗi lần</p>
+    <div class="quiz-opts" id="quiz-chap-opts"></div>
+    <button class="quiz-start" onclick="startQuiz()">Bắt Đầu Quiz</button>
+  </div>
+  <div class="quiz-area" id="quiz-area">
+    <div class="quiz-progress"><div class="quiz-bar" id="quiz-bar"></div></div>
+    <div class="quiz-q-num" id="quiz-q-num"></div>
+    <div class="quiz-q-text" id="quiz-q-text"></div>
+    <div class="quiz-options" id="quiz-options"></div>
+    <div class="quiz-explain" id="quiz-explain"></div>
+    <div class="quiz-next-wrap" id="quiz-next-wrap">
+      <button class="fc-btn accent" onclick="nextQuizQ()">Câu tiếp →</button>
+    </div>
+  </div>
+  <div class="quiz-result" id="quiz-result">
+    <div class="quiz-score" id="quiz-final-score"></div>
+    <div class="quiz-score-label">câu đúng / 10</div>
+    <div id="quiz-verdict" style="font-size:18px;margin-bottom:20px;color:var(--text2)"></div>
+    <button class="quiz-start" onclick="resetQuiz()">Làm Lại</button>
+  </div>
+</div>
+
+<!-- ===== EXAM ===== -->
+<style>
+.exam-setup { text-align: center; padding: 40px 20px; }
+.exam-setup h2 { font-size: 22px; margin-bottom: 8px; }
+.exam-info {
+  display: inline-flex; gap: 20px; margin: 16px 0; flex-wrap: wrap; justify-content: center;
+}
+.exam-info-item { text-align: center; }
+.exam-info-val { font-size: 28px; font-weight: 700; color: var(--accent); }
+.exam-info-label { font-size: 12px; color: var(--text3); }
+.exam-timer {
+  position: sticky; top: 56px; z-index: 50; background: var(--bg2); border-bottom: 1px solid var(--border);
+  padding: 8px 20px; display: flex; align-items: center; justify-content: space-between;
+  font-size: 14px; font-weight: 600;
+}
+.exam-timer-clock { font-family: var(--mono); color: var(--accent); font-size: 18px; }
+.exam-q-wrap { margin-bottom: 24px; background: var(--bg2); border-radius: var(--radius); padding: 16px; border: 1px solid var(--border); }
+.exam-q-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.exam-q-badge {
+  background: var(--accent); color: #fff; font-size: 12px; font-weight: 600;
+  padding: 2px 8px; border-radius: 4px;
+}
+.exam-q-chap { font-size: 12px; color: var(--text3); }
+.exam-q-text { font-size: 15px; font-weight: 500; margin-bottom: 10px; line-height: 1.5; }
+.exam-option {
+  display: block; width: 100%; text-align: left; padding: 10px 14px;
+  border: 1px solid var(--border); border-radius: 8px; margin-bottom: 6px;
+  background: var(--bg); font: 14px var(--font); cursor: pointer; color: var(--text);
+  transition: all .1s;
+}
+.exam-option:hover { border-color: var(--accent); }
+.exam-option.selected { border-color: var(--accent); background: var(--accent-bg); font-weight: 500; }
+.exam-submit-wrap { text-align: center; margin: 24px 0; }
+.exam-result-area { display: none; }
+.exam-result-header { text-align: center; padding: 24px; }
+.exam-result-score { font-size: 56px; font-weight: 700; }
+.exam-review-q { margin-bottom: 16px; padding: 14px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg2); }
+.exam-review-q.q-correct { border-left: 4px solid var(--correct); }
+.exam-review-q.q-wrong { border-left: 4px solid var(--wrong); }
+.exam-review-answer { font-size: 13px; margin-top: 8px; padding: 8px; background: var(--bg3); border-radius: 6px; color: var(--text2); line-height: 1.5; }
+</style>
+<div id="exam" class="tab-content">
+  <div class="exam-setup" id="exam-setup">
+    <h2>Đề Thi Thử — Cost Management</h2>
+    <p style="color:var(--text2);margin-bottom:16px">25 câu trắc nghiệm, bao phủ cả 6 chương, 45 phút</p>
+    <div class="exam-info">
+      <div class="exam-info-item"><div class="exam-info-val">25</div><div class="exam-info-label">Câu hỏi</div></div>
+      <div class="exam-info-item"><div class="exam-info-val">45</div><div class="exam-info-label">Phút</div></div>
+      <div class="exam-info-item"><div class="exam-info-val">6</div><div class="exam-info-label">Chương</div></div>
+    </div>
+    <br>
+    <button class="quiz-start" onclick="startExam()">Bắt Đầu Thi</button>
+  </div>
+  <div id="exam-active" style="display:none">
+    <div class="exam-timer" id="exam-timer">
+      <span>Đề Thi Thử</span>
+      <span class="exam-timer-clock" id="exam-clock">45:00</span>
+      <button class="fc-btn accent" onclick="submitExam()">Nộp Bài</button>
+    </div>
+    <div id="exam-questions" style="padding:16px;max-width:900px;margin:0 auto"></div>
+    <div class="exam-submit-wrap"><button class="quiz-start" onclick="submitExam()">Nộp Bài</button></div>
+  </div>
+  <div class="exam-result-area" id="exam-result-area" style="padding:16px;max-width:900px;margin:0 auto">
+    <div class="exam-result-header">
+      <div class="exam-result-score" id="exam-score-display"></div>
+      <div style="font-size:16px;color:var(--text2);margin-bottom:8px" id="exam-score-text"></div>
+      <div id="exam-verdict" style="font-size:18px;margin-bottom:16px"></div>
+      <button class="fc-btn" onclick="resetExam()">Thi Lại</button>
+    </div>
+    <h3 style="margin:16px 0 12px;font-size:16px">Đáp Án Chi Tiết</h3>
+    <div id="exam-review"></div>
+  </div>
+</div>
+
+<!-- ===== SCRIPTS ===== -->
+<script>
+// Tab switching
+document.querySelectorAll('.nav-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById(tab.dataset.tab).classList.add('active');
+  });
+});
+
+// Cheat sheet collapse
+function toggleChapter(el) {
+  el.classList.toggle('collapsed');
+  el.nextElementSibling.classList.toggle('hidden');
+}
+
+// ===== FLASHCARD DATA =====
+const flashcards = [
+  // C3
+  {ch:'c3',q:'Prime Cost gồm những gì?',a:'DM (Direct Materials) + DL (Direct Labor)'},
+  {ch:'c3',q:'Conversion Cost gồm những gì?',a:'DL (Direct Labor) + FOH (Factory Overhead)'},
+  {ch:'c3',q:'Product Cost vs Period Cost khác nhau thế nào?',a:'Product cost (DM+DL+FOH) đi vào tồn kho trước, rồi mới thành COGS. Period cost (SGA) ghi nhận ngay trong kỳ.'},
+  {ch:'c3',q:'Công thức COGM?',a:'COGM = DM used + DL + FOH + WIP đầu kỳ − WIP cuối kỳ'},
+  {ch:'c3',q:'Variable cost có đặc điểm gì?',a:'Tổng thay đổi theo sản lượng, nhưng chi phí đơn vị (per unit) không đổi.'},
+  {ch:'c3',q:'Tại sao không nên dùng unit fixed cost để ra quyết định?',a:'Vì unit FC thay đổi khi sản lượng thay đổi. Phải dùng tổng FC mới chính xác.'},
+  {ch:'c3',q:'Relevant range là gì?',a:'Khoảng hoạt động mà cost behavior (VC, FC) vẫn giữ nguyên mô hình.'},
+  // C4
+  {ch:'c4',q:'Predetermined Overhead Rate (POHR) tính thế nào?',a:'POHR = Estimated FOH ÷ Estimated Activity Base. Dùng số ƯỚC TÍNH cho cả tử và mẫu!'},
+  {ch:'c4',q:'Underapplied overhead nghĩa là gì? Xử lý thế nào?',a:'Applied FOH < Actual FOH → phân bổ thiếu → điều chỉnh tăng COGS.'},
+  {ch:'c4',q:'Normal Costing khác Actual Costing ở điểm nào?',a:'Normal: DM+DL dùng thực tế, FOH dùng POHR (ước tính). Actual: tất cả dùng thực tế.'},
+  {ch:'c4',q:'Normal spoilage vs Abnormal spoilage?',a:'Normal: nằm trong dự kiến → tính vào product cost. Abnormal: vượt mức bình thường → period expense.'},
+  {ch:'c4',q:'Job costing phù hợp với loại sản phẩm nào?',a:'Sản phẩm riêng biệt, đặt hàng riêng (xây nhà, in ấn, đóng tàu, studio phim).'},
+  // C7
+  {ch:'c7',q:'Direct Method phân bổ chi phí dịch vụ thế nào?',a:'Bỏ qua hoàn toàn dịch vụ chéo giữa các bộ phận hỗ trợ, phân bổ thẳng cho bộ phận sản xuất.'},
+  {ch:'c7',q:'Step-Down Method khác Direct ở chỗ nào?',a:'Phân bổ tuần tự, bộ phận phục vụ nhiều nhất trước. Đã phân bổ xong thì KHÔNG quay lại.'},
+  {ch:'c7',q:'Reciprocal Method có ưu điểm gì?',a:'Chính xác nhất vì dùng hệ phương trình để phản ánh dịch vụ qua lại giữa các bộ phận hỗ trợ.'},
+  {ch:'c7',q:'NRV (Net Realizable Value) tính thế nào?',a:'NRV = Sales Value (giá bán cuối cùng) − Cost after Split-off (chi phí xử lý thêm sau điểm tách).'},
+  {ch:'c7',q:'By-product xử lý kế toán thế nào?',a:'Giá trị nhỏ: trừ vào chi phí sản phẩm chính hoặc ghi nhận thu nhập khác. Không phân bổ joint cost.'},
+  // C8
+  {ch:'c8',q:'Bước quan trọng nhất trong High-Low method là gì?',a:'Chọn điểm CAO NHẤT và THẤP NHẤT của Activity (X), KHÔNG phải của Cost (Y)!'},
+  {ch:'c8',q:'R² = 0.85 nghĩa là gì?',a:'Biến độc lập giải thích được 85% sự biến thiên của biến phụ thuộc (chi phí). Còn 15% chưa giải thích.'},
+  {ch:'c8',q:'Khi nào t-value có ý nghĩa thống kê?',a:'Khi |t| > 2 (quy tắc ngón tay cái) → biến độc lập có ảnh hưởng có ý nghĩa.'},
+  {ch:'c8',q:'Learning rate 80% nghĩa là gì?',a:'Mỗi lần sản lượng tích lũy gấp đôi, thời gian trung bình/đơn vị giảm còn 80% so với trước.'},
+  {ch:'c8',q:'Durbin-Watson gần 2 có nghĩa gì?',a:'Không có tự tương quan (autocorrelation) trong phần dư. Xa 2 → có vấn đề.'},
+  // C11
+  {ch:'c11',q:'Relevant cost phải thỏa 2 điều kiện gì?',a:'(1) Xảy ra trong TƯƠNG LAI và (2) KHÁC BIỆT giữa các phương án.'},
+  {ch:'c11',q:'Depreciation có phải relevant cost không?',a:'KHÔNG. Depreciation là sunk cost (đã xảy ra), không thay đổi dù chọn phương án nào.'},
+  {ch:'c11',q:'Special order nên nhận khi nào?',a:'Khi giá đặc biệt ≥ Variable cost per unit VÀ công ty còn dư công suất.'},
+  {ch:'c11',q:'Khi có Limited Resources, ưu tiên sản phẩm nào?',a:'Sản phẩm có CM per unit of CONSTRAINT (nguồn lực hạn chế) cao nhất, không phải CM/unit cao nhất.'},
+  {ch:'c11',q:'Joint cost có relevant trong quyết định Sell/Process Further không?',a:'KHÔNG. Joint cost đã xảy ra trước split-off → sunk cost → irrelevant.'},
+  {ch:'c11',q:'Keep/Drop product line: giữ khi nào?',a:'Giữ khi Contribution Margin > Avoidable Fixed Costs. Drop khi CM < Avoidable FC.'},
+  // C18
+  {ch:'c18',q:'4 perspectives của Balanced Scorecard theo thứ tự nhân quả?',a:'Learning & Innovation → Internal Processes → Customer → Financial (từ gốc đến ngọn).'},
+  {ch:'c18',q:'Variable Costing khác Full Costing ở đâu?',a:'Fixed FOH: Variable → period cost (chi phí kỳ). Full → product cost (vào tồn kho).'},
+  {ch:'c18',q:'Khi SX > Bán, phương pháp nào cho lợi nhuận cao hơn?',a:'Full Costing cho lợi nhuận cao hơn (vì Fixed FOH "ẩn" trong tồn kho cuối kỳ, chưa thành expense).'},
+  {ch:'c18',q:'Controllable Margin là gì?',a:'CM − Controllable FC. Dùng để đánh giá hiệu quả manager (vì họ kiểm soát được phần này).'},
+  {ch:'c18',q:'4 loại SBU (Strategic Business Unit)?',a:'Cost Center (kiểm soát chi phí), Revenue Center (doanh thu), Profit Center (lợi nhuận), Investment Center (ROI).'},
+];
+
+let fcFiltered = [...flashcards], fcIdx = 0;
+function filterFC() {
+  const ch = document.getElementById('fc-chapter').value;
+  fcFiltered = ch === 'all' ? [...flashcards] : flashcards.filter(c => c.ch === ch);
+  fcIdx = 0; showFC();
+}
+function showFC() {
+  if(!fcFiltered.length) return;
+  const c = fcFiltered[fcIdx];
+  document.getElementById('fc-q').textContent = c.q;
+  document.getElementById('fc-a').textContent = c.a;
+  document.getElementById('fc-counter').textContent = `${fcIdx+1} / ${fcFiltered.length}`;
+  document.getElementById('fc-card').classList.remove('flipped');
+}
+function nextCard() { fcIdx = (fcIdx+1) % fcFiltered.length; showFC(); }
+function prevCard() { fcIdx = (fcIdx-1+fcFiltered.length) % fcFiltered.length; showFC(); }
+function shuffleCards() { fcFiltered.sort(() => Math.random()-.5); fcIdx=0; showFC(); }
+document.getElementById('fc-chapter').addEventListener('change', filterFC);
+filterFC();
+
+// ===== QUIZ DATA =====
+const quizBank = [
+  // C3
+  {ch:'c3',q:'Prime Cost bao gồm:',opts:['DM + DL','DL + FOH','DM + FOH','DM + DL + FOH'],ans:0,exp:'Prime Cost = Direct Materials + Direct Labor.'},
+  {ch:'c3',q:'Chi phí nào KHÔNG phải product cost?',opts:['Direct Materials','Factory Overhead','Sales Commission','Direct Labor'],ans:2,exp:'Sales commission là selling expense → period cost.'},
+  {ch:'c3',q:'Khi sản lượng tăng, unit variable cost sẽ:',opts:['Tăng','Giảm','Không đổi','Tăng rồi giảm'],ans:2,exp:'VC/unit luôn không đổi; chỉ tổng VC thay đổi theo sản lượng.'},
+  {ch:'c3',q:'Cost driver loại nào liên quan đến quy mô nhà máy?',opts:['Activity-based','Volume-based','Structural','Executional'],ans:2,exp:'Structural cost driver: quy mô, phạm vi, công nghệ — quyết định dài hạn.'},
+  {ch:'c3',q:'COGM = ?',opts:['DM + DL + FOH','DM used + DL + FOH + WIP đầu − WIP cuối','Sales − COGS','DM + DL + FOH + FG đầu − FG cuối'],ans:1,exp:'COGM tính chi phí sản xuất hoàn thành trong kỳ.'},
+  // C4
+  {ch:'c4',q:'POHR dùng loại số liệu nào?',opts:['Tử thực tế, mẫu ước tính','Cả hai ước tính','Cả hai thực tế','Tử ước tính, mẫu thực tế'],ans:1,exp:'POHR = Estimated FOH ÷ Estimated Activity Base — cả tử lẫn mẫu đều ước tính.'},
+  {ch:'c4',q:'Overapplied overhead xử lý thế nào?',opts:['Tăng COGS','Giảm COGS','Tăng FOH','Không điều chỉnh'],ans:1,exp:'Applied > Actual → phân bổ thừa → giảm COGS.'},
+  {ch:'c4',q:'Abnormal spoilage được ghi nhận là:',opts:['Product cost','Period expense','Deferred cost','Contra revenue'],ans:1,exp:'Abnormal spoilage vượt mức bình thường → ghi nhận là period expense.'},
+  {ch:'c4',q:'Normal costing sử dụng FOH theo cách nào?',opts:['FOH thực tế','POHR × Actual activity','POHR × Estimated activity','FOH budget'],ans:1,exp:'Normal costing: DM+DL thực tế, FOH = POHR × actual activity base.'},
+  {ch:'c4',q:'Operation costing kết hợp:',opts:['Job + ABC','Job + Process','Process + ABC','Standard + Actual'],ans:1,exp:'Operation costing: DM theo job, conversion cost theo process.'},
+  // C7
+  {ch:'c7',q:'Phương pháp nào bỏ qua hoàn toàn dịch vụ chéo?',opts:['Direct','Step-Down','Reciprocal','ABC'],ans:0,exp:'Direct method phân bổ thẳng, bỏ qua dịch vụ giữa các bộ phận hỗ trợ.'},
+  {ch:'c7',q:'Step-Down khác Direct ở điểm nào?',opts:['Dùng hệ phương trình','Phân bổ tuần tự, không quay lại','Phân bổ theo ABC','Bỏ qua tất cả dịch vụ chéo'],ans:1,exp:'Step-Down phân bổ lần lượt, bộ phận phục vụ nhiều nhất trước.'},
+  {ch:'c7',q:'NRV = ?',opts:['Sales Value − Joint Cost','Sales Value − Cost after Split-off','Sales Value × Units','Joint Cost ÷ Units'],ans:1,exp:'NRV = Final Sales Value − Separable cost (chi phí xử lý thêm sau điểm tách).'},
+  {ch:'c7',q:'Physical Measure method phân bổ joint cost theo:',opts:['Doanh thu tại split-off','NRV','Số lượng/trọng lượng sản phẩm','Chi phí xử lý thêm'],ans:2,exp:'Physical measure dùng đơn vị vật lý (kg, lít, units) để phân bổ.'},
+  {ch:'c7',q:'Dual allocation chia chi phí thành:',opts:['DM và DL','VC và FC','Direct và Indirect','Product và Period'],ans:1,exp:'Dual allocation tách Variable (theo actual usage) và Fixed (theo capacity) để phân bổ.'},
+  // C8
+  {ch:'c8',q:'High-Low method chọn điểm cao/thấp dựa vào:',opts:['Cost (Y)','Activity (X)','Profit','Thời gian'],ans:1,exp:'Chọn theo Activity (X) cao nhất và thấp nhất, KHÔNG phải theo Cost (Y).'},
+  {ch:'c8',q:'R² = 0.92 nghĩa là:',opts:['92% observation nằm trên đường','Mô hình giải thích 92% biến thiên','Có 92% chance đúng','Sai số là 8%'],ans:1,exp:'R² cho biết % sự biến thiên của Y được giải thích bởi X.'},
+  {ch:'c8',q:'|t-value| > 2 nghĩa là biến:',opts:['Không có ý nghĩa','Có ý nghĩa thống kê','Có autocorrelation','Có multicollinearity'],ans:1,exp:'|t| > 2 → biến độc lập có ảnh hưởng có ý nghĩa thống kê đến biến phụ thuộc.'},
+  {ch:'c8',q:'Learning rate 80%, sản lượng tích lũy từ 100 lên 200 đơn vị thì:',opts:['Thời gian TB giảm 20%','Thời gian TB còn 80%','Tổng thời gian giảm 80%','Thời gian TB tăng 80%'],ans:1,exp:'Gấp đôi sản lượng tích lũy → thời gian TB/unit = 80% × thời gian TB trước đó.'},
+  {ch:'c8',q:'Durbin-Watson kiểm tra:',opts:['Multicollinearity','Autocorrelation','Heteroscedasticity','Normality'],ans:1,exp:'Durbin-Watson test kiểm tra tự tương quan (autocorrelation) trong phần dư.'},
+  // C11
+  {ch:'c11',q:'Depreciation of existing equipment là:',opts:['Relevant cost','Sunk cost','Opportunity cost','Differential cost'],ans:1,exp:'Depreciation thiết bị hiện có đã xảy ra, không thay đổi theo quyết định → sunk cost.'},
+  {ch:'c11',q:'Special order nên nhận khi:',opts:['Giá > Full cost/unit','Giá > VC/unit (còn dư capacity)','Giá > FC/unit','Giá > COGS/unit'],ans:1,exp:'Có dư capacity: so sánh giá với VC/unit. FC không thay đổi → irrelevant.'},
+  {ch:'c11',q:'Limited resources: ưu tiên sản phẩm theo:',opts:['CM per unit cao nhất','CM per unit of constraint cao nhất','Total revenue cao nhất','Profit margin % cao nhất'],ans:1,exp:'Khi nguồn lực hạn chế, phải tính CM trên mỗi đơn vị constraint để tối ưu.'},
+  {ch:'c11',q:'Joint cost trong quyết định Sell/Process Further là:',opts:['Relevant','Irrelevant','Opportunity cost','Avoidable'],ans:1,exp:'Joint cost xảy ra trước split-off, không thay đổi → sunk → irrelevant.'},
+  {ch:'c11',q:'Keep/Drop: drop product line khi:',opts:['CM < Total FC','CM < Avoidable FC','Revenue < Total cost','Revenue < VC'],ans:1,exp:'Drop khi CM không đủ bù avoidable FC. Unavoidable FC vẫn xảy ra dù drop.'},
+  // C18
+  {ch:'c18',q:'Balanced Scorecard bắt đầu từ perspective nào?',opts:['Financial','Customer','Internal Process','Learning & Innovation'],ans:3,exp:'Chuỗi nhân quả: Learning → Internal → Customer → Financial.'},
+  {ch:'c18',q:'Khi SX > Bán, Full Costing cho lợi nhuận:',opts:['Thấp hơn Variable','Cao hơn Variable','Bằng Variable','Không xác định'],ans:1,exp:'SX > Bán: Fixed FOH "ẩn" trong tồn kho cuối → Full Costing profit cao hơn.'},
+  {ch:'c18',q:'Controllable Margin dùng để đánh giá:',opts:['Sản phẩm','Manager','Toàn công ty','Thị trường'],ans:1,exp:'CM − Controllable FC = Controllable Margin. Manager kiểm soát được → dùng đánh giá manager.'},
+  {ch:'c18',q:'Investment Center đánh giá theo:',opts:['Chi phí','Doanh thu','Lợi nhuận','ROI / Residual Income'],ans:3,exp:'Investment center kiểm soát cả chi phí, doanh thu VÀ đầu tư → đánh giá ROI.'},
+  {ch:'c18',q:'Variable Costing xử lý Fixed FOH thế nào?',opts:['Product cost','Period cost','Chỉ tính khi bán','Không ghi nhận'],ans:1,exp:'Variable costing: Fixed FOH → period cost, ghi nhận toàn bộ trong kỳ phát sinh.'},
+];
+
+// Quiz state
+let quizQs = [], quizIdx = 0, quizScore = 0, quizChapSel = new Set(['c3','c4','c7','c8','c11','c18']);
+function initQuizChapOpts() {
+  const container = document.getElementById('quiz-chap-opts');
+  const chapters = [{v:'c3',l:'C3'},{v:'c4',l:'C4'},{v:'c7',l:'C7'},{v:'c8',l:'C8'},{v:'c11',l:'C11'},{v:'c18',l:'C18'}];
+  chapters.forEach(ch => {
+    const btn = document.createElement('button');
+    btn.className = 'quiz-opt selected'; btn.textContent = ch.l; btn.dataset.ch = ch.v;
+    btn.onclick = () => { btn.classList.toggle('selected'); quizChapSel.has(ch.v)?quizChapSel.delete(ch.v):quizChapSel.add(ch.v); };
+    container.appendChild(btn);
+  });
+}
+initQuizChapOpts();
+
+function startQuiz() {
+  if(!quizChapSel.size) return;
+  const pool = quizBank.filter(q => quizChapSel.has(q.ch));
+  quizQs = pool.sort(() => Math.random()-.5).slice(0,10);
+  // randomize option order per question
+  quizQs.forEach(q => {
+    const indices = q.opts.map((_,i) => i).sort(() => Math.random()-.5);
+    q._opts = indices.map(i => q.opts[i]);
+    q._ans = indices.indexOf(q.ans);
+  });
+  quizIdx = 0; quizScore = 0;
+  document.getElementById('quiz-setup').style.display = 'none';
+  document.getElementById('quiz-area').style.display = 'block';
+  document.getElementById('quiz-result').style.display = 'none';
+  showQuizQ();
+}
+function showQuizQ() {
+  const q = quizQs[quizIdx];
+  document.getElementById('quiz-bar').style.width = ((quizIdx)/quizQs.length*100)+'%';
+  document.getElementById('quiz-q-num').textContent = `Câu ${quizIdx+1} / ${quizQs.length} · ${q.ch.toUpperCase()}`;
+  document.getElementById('quiz-q-text').textContent = q.q;
+  const container = document.getElementById('quiz-options');
+  container.innerHTML = '';
+  document.getElementById('quiz-explain').style.display = 'none';
+  document.getElementById('quiz-next-wrap').style.display = 'none';
+  q._opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'quiz-option'; btn.textContent = String.fromCharCode(65+i)+'. '+opt;
+    btn.onclick = () => checkQuizAnswer(i, q._ans, q.exp);
+    container.appendChild(btn);
+  });
+}
+function checkQuizAnswer(sel, ans, exp) {
+  const opts = document.querySelectorAll('#quiz-options .quiz-option');
+  opts.forEach((o,i) => { o.classList.add('disabled'); if(i===ans) o.classList.add('correct'); if(i===sel&&sel!==ans) o.classList.add('wrong'); });
+  if(sel===ans) quizScore++;
+  document.getElementById('quiz-explain').textContent = (sel===ans?'✅ Chính xác! ':'❌ Sai rồi! ')+exp;
+  document.getElementById('quiz-explain').style.display = 'block';
+  document.getElementById('quiz-next-wrap').style.display = 'block';
+}
+function nextQuizQ() {
+  quizIdx++;
+  if(quizIdx >= quizQs.length) {
+    document.getElementById('quiz-area').style.display = 'none';
+    document.getElementById('quiz-result').style.display = 'block';
+    document.getElementById('quiz-final-score').textContent = quizScore + ' / ' + quizQs.length;
+    const pct = quizScore/quizQs.length*100;
+    document.getElementById('quiz-verdict').textContent = pct>=80?'🔥 Xuất sắc! Sẵn sàng thi rồi!':pct>=60?'👍 Khá tốt, ôn thêm chút nữa!':'📚 Cần ôn lại kỹ hơn nha!';
+  } else showQuizQ();
+}
+function resetQuiz() {
+  document.getElementById('quiz-setup').style.display = 'block';
+  document.getElementById('quiz-area').style.display = 'none';
+  document.getElementById('quiz-result').style.display = 'none';
+}
+
+// ===== EXAM =====
+const examBank = [
+  {ch:'C3',q:'Conversion cost bao gồm:',opts:['DM + DL','DL + FOH','DM + FOH','DM + DL + FOH'],ans:1,exp:'Conversion Cost = DL + FOH — chi phí "chuyển đổi" nguyên liệu thành thành phẩm.'},
+  {ch:'C3',q:'Step cost có đặc điểm:',opts:['Thay đổi liên tục theo sản lượng','Cố định trong 1 khoảng, nhảy bậc sang khoảng mới','Luôn cố định','Luôn biến đổi'],ans:1,exp:'Step cost giữ nguyên trong relevant range, rồi nhảy lên mức mới.'},
+  {ch:'C3',q:'Materials Inventory → WIP → Finished Goods → COGS mô tả:',opts:['Cost assignment','Cost behavior','Cost flow in manufacturing','Cost estimation'],ans:2,exp:'Đây là dòng chảy chi phí sản xuất qua 3 tài khoản tồn kho.'},
+  {ch:'C3',q:'Executional cost driver ví dụ:',opts:['Quy mô nhà máy','Số lượng sản phẩm','Chất lượng quy trình sản xuất','Giờ máy chạy'],ans:2,exp:'Executional driver liên quan đến hiệu quả thực thi: TQM, layout, năng lực nhân viên.'},
+  {ch:'C4',q:'Nếu Applied FOH = 500,000 và Actual FOH = 480,000 thì:',opts:['Underapplied 20,000','Overapplied 20,000','Không chênh lệch','Thiếu dữ kiện'],ans:1,exp:'Applied > Actual → Overapplied 20,000 → giảm COGS 20,000.'},
+  {ch:'C4',q:'Standard costing sử dụng:',opts:['Tất cả chi phí thực tế','DM+DL thực, FOH ước tính','Tất cả chi phí ước tính/dự toán','Chỉ FOH thực tế'],ans:2,exp:'Standard costing: tất cả (DM, DL, FOH) đều dùng chi phí tiêu chuẩn.'},
+  {ch:'C4',q:'Rework cost trong job costing được xử lý:',opts:['Luôn là product cost','Normal → product cost, Abnormal → period expense','Luôn là period expense','Không ghi nhận'],ans:1,exp:'Giống spoilage: normal rework → tính vào job, abnormal → expense.'},
+  {ch:'C4',q:'Process costing phù hợp với:',opts:['Xây dựng nhà','Sản xuất nước ngọt hàng loạt','In ấn theo đơn hàng','Sửa chữa ô tô'],ans:1,exp:'Process costing cho sản phẩm đồng nhất, sản xuất liên tục.'},
+  {ch:'C7',q:'Reciprocal method sử dụng công cụ gì?',opts:['Phân bổ tuần tự','Hệ phương trình đại số','Bảng tính đơn giản','ABC'],ans:1,exp:'Reciprocal dùng hệ phương trình để phản ánh dịch vụ qua lại hai chiều.'},
+  {ch:'C7',q:'Sales Value at Split-off method phân bổ joint cost theo:',opts:['Số lượng sản phẩm','Doanh thu tại điểm tách','Chi phí xử lý thêm','NRV'],ans:1,exp:'Dùng doanh thu (Sales Value) tại thời điểm tách (split-off point).'},
+  {ch:'C7',q:'Dual allocation tách thành:',opts:['DM và DL','Variable và Fixed','Direct và Indirect','Short-run và Long-run'],ans:1,exp:'Dual allocation: VC theo actual usage, FC theo budgeted/capacity.'},
+  {ch:'C7',q:'By-product có giá trị thấp, cách xử lý phổ biến:',opts:['Phân bổ joint cost bình thường','Trừ vào chi phí sản phẩm chính','Bỏ qua hoàn toàn','Tính như main product'],ans:1,exp:'By-product thường trừ NRV vào joint cost hoặc ghi nhận other income.'},
+  {ch:'C8',q:'High-Low: Cost cao nhất 50,000 (Activity 8,000), Cost thấp nhất 30,000 (Activity 4,000). VC/unit = ?',opts:['5.0','6.25','2.5','10.0'],ans:0,exp:'b = (50,000−30,000)÷(8,000−4,000) = 20,000÷4,000 = 5.0/unit.'},
+  {ch:'C8',q:'Multiple regression khác simple regression ở:',opts:['Dùng nhiều biến phụ thuộc','Dùng nhiều biến độc lập','Chỉ dùng cho phi tuyến','Không cần R²'],ans:1,exp:'Multiple regression: nhiều biến X (independent), 1 biến Y.'},
+  {ch:'C8',q:'Nonconstant variance (heteroscedasticity) nghĩa là:',opts:['Phần dư có mô hình thay đổi theo X','R² quá thấp','Có autocorrelation','Biến X không đủ'],ans:0,exp:'Phần dư phân tán không đều → vi phạm giả định phương sai đồng nhất.'},
+  {ch:'C8',q:'Dummy variable dùng khi:',opts:['Dữ liệu thiếu','Có biến định tính (mùa, loại)','R² thấp','Có outlier'],ans:1,exp:'Dummy variable mã hóa biến định tính (0/1) vào regression, ví dụ mùa cao điểm.'},
+  {ch:'C11',q:'Make/Buy: so sánh yếu tố nào?',opts:['Total cost vs Revenue','Avoidable cost + Opportunity cost vs Purchase price','FC vs VC','Revenue vs VC'],ans:1,exp:'Make: avoidable cost (VC + avoidable FC) + opportunity cost. Buy: purchase price.'},
+  {ch:'C11',q:'Allocated FC thường là:',opts:['Relevant','Irrelevant','Opportunity cost','Sunk cost'],ans:1,exp:'Allocated FC thường không thay đổi dù chọn PA nào → irrelevant.'},
+  {ch:'C11',q:'Predatory pricing là:',opts:['Định giá cao để tối đa lợi nhuận','Định giá thấp hơn chi phí để loại đối thủ','Định giá bằng chi phí','Định giá theo giá thị trường'],ans:1,exp:'Predatory pricing: bán dưới giá thành để loại bỏ đối thủ → vi phạm luật cạnh tranh.'},
+  {ch:'C11',q:'Opportunity cost là:',opts:['Chi phí đã chi','Lợi ích mất đi khi chọn phương án này thay vì phương án tốt nhất khác','Chi phí tương lai','Chi phí phân bổ'],ans:1,exp:'Opportunity cost = giá trị của phương án tốt nhất bị bỏ qua.'},
+  {ch:'C18',q:'Cost center manager chịu trách nhiệm về:',opts:['Chỉ chi phí','Chỉ doanh thu','Lợi nhuận','ROI'],ans:0,exp:'Cost center: manager chỉ kiểm soát chi phí.'},
+  {ch:'C18',q:'Khi SX = Bán, Variable và Full Costing cho lợi nhuận:',opts:['Variable > Full','Full > Variable','Bằng nhau','Không xác định'],ans:2,exp:'SX = Bán: tồn kho không đổi → không có Fixed FOH ẩn → profit bằng nhau.'},
+  {ch:'C18',q:'CPC (Contribution by Product of Company) = ?',opts:['CM − All FC','Controllable Margin − Non-controllable FC','Sales − VC','CM − Controllable FC'],ans:1,exp:'CPC = Controllable Margin − Non-controllable FC of segment.'},
+  {ch:'C18',q:'BSC perspective "Internal Processes" đo lường:',opts:['Revenue growth, ROI','Defect rate, cycle time','Customer satisfaction, retention','Employee training hours'],ans:1,exp:'Internal Processes: hiệu quả quy trình nội bộ — tỷ lệ lỗi, thời gian chu kỳ.'},
+  {ch:'C18',q:'Nhược điểm lớn nhất của Full Costing:',opts:['Phức tạp hơn Variable','Khuyến khích sản xuất thừa để tăng lợi nhuận giả','Không được GAAP chấp nhận','Không tính FC'],ans:1,exp:'Full costing: manager có thể sản xuất thừa → Fixed FOH ẩn trong tồn kho → lợi nhuận cao giả tạo.'},
+];
+
+let examAnswers = [], examTimer, examSeconds;
+function startExam() {
+  // shuffle and pick 25
+  const qs = [...examBank].sort(()=>Math.random()-.5).slice(0,25);
+  // randomize options
+  qs.forEach(q => {
+    const idx = q.opts.map((_,i)=>i).sort(()=>Math.random()-.5);
+    q._opts = idx.map(i=>q.opts[i]); q._ans = idx.indexOf(q.ans);
+  });
+  examAnswers = new Array(25).fill(-1);
+  document.getElementById('exam-setup').style.display = 'none';
+  document.getElementById('exam-active').style.display = 'block';
+  document.getElementById('exam-result-area').style.display = 'none';
+  // render questions
+  const container = document.getElementById('exam-questions');
+  container.innerHTML = '';
+  qs.forEach((q,qi) => {
+    const wrap = document.createElement('div'); wrap.className = 'exam-q-wrap'; wrap.id = 'eq-'+qi;
+    let html = `<div class="exam-q-head"><span class="exam-q-badge">Câu ${qi+1}</span><span class="exam-q-chap">${q.ch}</span></div><div class="exam-q-text">${q.q}</div>`;
+    q._opts.forEach((o,oi) => { html += `<button class="exam-option" data-q="${qi}" data-o="${oi}" onclick="selectExamOpt(this,${qi},${oi})">${String.fromCharCode(65+oi)}. ${o}</button>`; });
+    wrap.innerHTML = html; container.appendChild(wrap);
+  });
+  window._examQs = qs;
+  examSeconds = 45*60;
+  examTimer = setInterval(() => {
+    examSeconds--;
+    if(examSeconds<=0){clearInterval(examTimer);submitExam();return;}
+    const m=Math.floor(examSeconds/60), s=examSeconds%60;
+    document.getElementById('exam-clock').textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    if(examSeconds<=300) document.getElementById('exam-clock').style.color='var(--wrong)';
+  }, 1000);
+}
+function selectExamOpt(btn,qi,oi) {
+  document.querySelectorAll(`[data-q="${qi}"]`).forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected'); examAnswers[qi]=oi;
+}
+function submitExam() {
+  clearInterval(examTimer);
+  const qs = window._examQs;
+  let score = 0;
+  document.getElementById('exam-active').style.display = 'none';
+  document.getElementById('exam-result-area').style.display = 'block';
+  const review = document.getElementById('exam-review');
+  review.innerHTML = '';
+  qs.forEach((q,i) => {
+    const correct = examAnswers[i]===q._ans;
+    if(correct) score++;
+    const div = document.createElement('div');
+    div.className = 'exam-review-q '+(correct?'q-correct':'q-wrong');
+    let html = `<div class="exam-q-head"><span class="exam-q-badge">Câu ${i+1}</span><span class="exam-q-chap">${q.ch}</span><span style="margin-left:auto;font-size:14px">${correct?'✅':'❌'}</span></div>`;
+    html += `<div style="font-size:14px;font-weight:500;margin-bottom:6px">${q.q}</div>`;
+    if(!correct && examAnswers[i]>=0) html += `<div style="font-size:13px;color:var(--wrong)">Bạn chọn: ${String.fromCharCode(65+examAnswers[i])}. ${q._opts[examAnswers[i]]}</div>`;
+    if(!correct && examAnswers[i]<0) html += `<div style="font-size:13px;color:var(--wrong)">Chưa trả lời</div>`;
+    html += `<div style="font-size:13px;color:var(--correct)">Đáp án: ${String.fromCharCode(65+q._ans)}. ${q._opts[q._ans]}</div>`;
+    html += `<div class="exam-review-answer">${q.exp}</div>`;
+    div.innerHTML = html; review.appendChild(div);
+  });
+  const pct = Math.round(score/qs.length*100);
+  document.getElementById('exam-score-display').textContent = score+'/'+qs.length;
+  document.getElementById('exam-score-display').style.color = pct>=60?'var(--correct)':'var(--wrong)';
+  document.getElementById('exam-score-text').textContent = `${pct}% — ${score} câu đúng`;
+  document.getElementById('exam-verdict').textContent = pct>=80?'🔥 Xuất sắc! Sẵn sàng chiến rồi!':pct>=60?'👍 Khá ổn, ôn thêm phần sai nha!':'📚 Cần ôn lại kỹ, xem đáp án bên dưới!';
+}
+function resetExam() {
+  document.getElementById('exam-setup').style.display = 'block';
+  document.getElementById('exam-active').style.display = 'none';
+  document.getElementById('exam-result-area').style.display = 'none';
+}
+</script>
+</body>
+</html>
